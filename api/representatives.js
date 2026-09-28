@@ -46,9 +46,16 @@ function districtNumber(layer) {
 async function geocode(address) {
   const url = `${CENSUS_URL}?address=${encodeURIComponent(address)}`
     + `&benchmark=Public_AR_Current&vintage=Current_Current&layers=all&format=json`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Census geocoder error ${r.status}`);
-  const data = await r.json();
+  // Any upstream failure (bad status, network error, non-JSON body) surfaces
+  // as a 502 so the dashboard's one-shot retry treats it as a Census hiccup.
+  let data;
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`status ${r.status}`);
+    data = await r.json();
+  } catch (e) {
+    throw Object.assign(new Error(`Census geocoder error: ${e.message}`), { status: 502 });
+  }
   const match = data.result?.addressMatches?.[0];
   if (!match) return null;
 
@@ -206,6 +213,6 @@ module.exports = async (req, res) => {
       officials,
     });
   } catch (e) {
-    return res.status(500).json({ error: e.message });
+    return res.status(e.status || 500).json({ error: e.message });
   }
 };
