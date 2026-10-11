@@ -704,6 +704,21 @@
       return { name, officeName, party, phone: '', url: '', photoUrl: '', clickable: false };
     }
 
+    function normalizeLocal(row) {
+      const officeName = row.seat ? `${row.office} · ${row.seat}` : row.office;
+      return {
+        name: row.name,
+        officeName: `${officeName}, ${row.jurisdiction}`,
+        party: row.party || '',
+        phone: row.phone || '',
+        url: row.url || '',
+        photoUrl: row.photo_url || '',
+        sourceUrl: row.source_url || '',
+        jurisdictionType: row.jurisdiction_type,
+        clickable: false,
+      };
+    }
+
     function renderRepsData(data) {
       // Every dynamic official /api/representatives can currently return at
       // the National or State level is a legislator (Senators/House at
@@ -716,15 +731,18 @@
         Local: [],
       };
       (data.offices || []).forEach(office => {
-        const level = LEVEL_MAP[office.levels?.[0]] || 'Local';
+        const level = LEVEL_MAP[office.levels?.[0]];
+        if (level !== 'National' && level !== 'State') return;
         (office.officialIndices || []).forEach(idx => {
           const official = data.officials?.[idx];
           if (!official) return;
           const entry = normalizeDynamic(official, { name: office.name });
-          if (level === 'Local') grouped.Local.push(entry);
-          else grouped[level].Legislative.push(entry);
+          grouped[level].Legislative.push(entry);
         });
       });
+      // Local officials come from the curated local_officials table, not
+      // from the Census-derived offices above.
+      grouped.Local = (data.local || []).map(normalizeLocal);
 
       repsBioguideMap = {};
       (data.officials || []).forEach(o => {
@@ -754,7 +772,7 @@
 
     function repsEmptyMessage() {
       if (activeRepsTab === 'Local') {
-        return 'Local officials — mayor, city council, county judge/executive, sheriff — aren\'t available yet. Check back soon.';
+        return 'We\'re adding local officials city by city. Coverage so far: Round Rock and Williamson County.';
       }
       const scope = activeRepsTab === 'National' ? 'national' : 'state';
       return activeBranchTab === 'Executive'
@@ -780,6 +798,7 @@
             <div class="rep-links">
               ${entry.phone ? `<a href="tel:${entry.phone}" class="rep-link">📞 ${entry.phone}</a>` : ''}
               ${entry.url ? `<a href="${entry.url}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a>` : ''}
+              ${entry.sourceUrl ? `<a href="${entry.sourceUrl}" target="_blank" rel="noopener noreferrer" class="rep-link">📄 Source</a>` : ''}
             </div>
           </div>
           <div class="rep-side">
@@ -801,9 +820,23 @@
 
       if (!repsBuckets) return;
 
-      const list = activeRepsTab === 'Local'
-        ? (repsBuckets.Local || [])
-        : (repsBuckets[activeRepsTab]?.[activeBranchTab] || []);
+      if (activeRepsTab === 'Local') {
+        const local = repsBuckets.Local || [];
+        if (local.length === 0) {
+          repsContainer.innerHTML = `<p class="no-address-note">${repsEmptyMessage()}</p>`;
+          return;
+        }
+        allRepsData = [];
+        const section = (label, rows) => rows.length === 0 ? '' : `
+          <div class="level-label" style="margin: 18px 0 10px;">${label}</div>
+          ${rows.map(entry => buildRepCardHTML(entry, -1)).join('')}`;
+        repsContainer.innerHTML =
+          section('City', local.filter(e => e.jurisdictionType === 'city')) +
+          section('County', local.filter(e => e.jurisdictionType === 'county'));
+        return;
+      }
+
+      const list = repsBuckets[activeRepsTab]?.[activeBranchTab] || [];
 
       if (list.length === 0) {
         repsContainer.innerHTML = `<p class="no-address-note">${repsEmptyMessage()}</p>`;

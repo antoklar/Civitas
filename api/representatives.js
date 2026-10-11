@@ -2,10 +2,12 @@
 //
 //   address ─▶ US Census geocoder (no key)     ─▶ state + district numbers
 //            ├▶ unitedstates/congress-legislators (no key) ─▶ U.S. House + Senate
-//            └▶ OpenStates API v3 (free OPENSTATES_API_KEY) ─▶ state legislators
+//            ├▶ OpenStates API v3 (free OPENSTATES_API_KEY) ─▶ state legislators
+//            └▶ Supabase local_officials (public read)      ─▶ city + county officials
 //
 // If OPENSTATES_API_KEY is not set, the state section is simply omitted and
-// federal results are still returned.
+// federal results are still returned. A failed local lookup returns an empty
+// `local` array and never affects the other sections.
 
 const CENSUS_URL    = 'https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress';
 const LEG_URL       = 'https://unitedstates.github.io/congress-legislators/legislators-current.json';
@@ -62,6 +64,8 @@ async function geocode(address) {
   const geo   = match.geographies || {};
   const state = firstLayerMatching(geo, /^states$/i);
   const cd    = firstLayerMatching(geo, /congressional district/i);
+  const place  = firstLayerMatching(geo, /incorporated places/i);
+  const county = firstLayerMatching(geo, /^counties$/i);
   const comp  = match.addressComponents || {};
 
   return {
@@ -71,7 +75,46 @@ async function geocode(address) {
     city: comp.city || '',
     zip: comp.zip || '',
     cd: districtNumber(cd),
+    // BASENAME is the bare name ("Round Rock", "Williamson"). NAME carries a
+    // suffix ("Round Rock city", "Williamson County").
+    placeName: place?.BASENAME || '',
+    countyName: county?.BASENAME ? `${county.BASENAME} County` : '',
   };
+}
+
+// ── Local: Supabase local_officials (public read via RLS) ─────────────────────
+// Looks up city officials by incorporated place and county officials by county
+// name. A failed lookup returns [] so federal and state results still go out.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mhcupdxtgvhmxnddshhd.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+
+async function queryLocal(stateAbbr, type, jurisdiction) {
+  if (!jurisdiction) return [];
+  const params = new URLSearchParams({
+    select: '*',
+    state: `eq.${stateAbbr}`,
+    jurisdiction_type: `eq.${type}`,
+    jurisdiction: `eq.${jurisdiction}`,
+    order: 'seat.asc.nullslast,name.asc',
+  });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/local_officials?${params}`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+  });
+  if (!r.ok) throw new Error(`local_officials ${r.status}`);
+  return r.json();
+}
+
+async function buildLocal(loc) {
+  try {
+    const [city, county] = await Promise.all([
+      queryLocal(loc.stateAbbr, 'city', loc.placeName),
+      queryLocal(loc.stateAbbr, 'county', loc.countyName),
+    ]);
+    return [...city, ...county];
+  } catch (e) {
+    console.error(`Local officials lookup failed: ${e.message}`);
+    return [];
+  }
 }
 
 // ── Federal: unitedstates/congress-legislators ────────────────────────────────
@@ -200,6 +243,7 @@ module.exports = async (req, res) => {
 
     const fed = buildFederal(legislators, social, loc.stateAbbr, loc.cd);
     const st  = await buildState(loc.lat, loc.lng);
+    const local = await buildLocal(loc);
 
     const officials = [...fed.officials, ...st.officials];
     const offices = [
@@ -211,6 +255,7 @@ module.exports = async (req, res) => {
       normalizedInput: { city: loc.city, state: loc.stateAbbr },
       offices,
       officials,
+      local,
     });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message });
