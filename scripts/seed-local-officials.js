@@ -35,9 +35,44 @@ const base = {
   term_ends: null,
 };
 
-// Williamson County (County Judge, Commissioners Precincts 1-4) is not seeded:
-// wilcotx.gov blocked every fetch attempt, so none of those seats could be
-// confirmed from the official pages.
+// Williamson County (County Judge, Commissioners Precincts 1-4) is not seeded
+// yet. Status as of 2026-12-04:
+//
+// - wilcotx.gov and the county's agenda host (public.destinyhosted.com) still
+//   refuse automated fetches, so no seat can be confirmed from an official
+//   page per this script's rule.
+// - The Nov 3, 2026 election changes the court on Jan 1, 2027 (Texas county
+//   officers take office Jan 1 after a November election). News reports
+//   (KUT, Community Impact; unofficial results, pre-canvass):
+//     County Judge:     Heather Jefts (D) defeated incumbent Steve Snell (R)
+//     Precinct 4:       Harmon Rhea (D) defeated incumbent Russ Boles (R)
+//     Precinct 2:       David McDonald (R) was the only nominee on the
+//                       county's sample ballot (open seat)
+//     Precincts 1 & 3:  not on the 2026 ballot; current holders unconfirmed
+//
+// To finish: after Jan 1, 2027, open the Commissioners Court page in a
+// browser (https://www.wilcotx.gov/1053/Commissioners-Court), confirm all
+// five seats, and add rows to COUNTY_ROWS below with
+// source_url = that page. Seeding before Jan 1 would show outgoing officials
+// that change within weeks, so it is held until then.
+const WILCO_COURT_URL = 'https://www.wilcotx.gov/1053/Commissioners-Court';
+const countyBase = {
+  jurisdiction: 'Williamson County',   // must match Census "<BASENAME> County"
+  jurisdiction_type: 'county',
+  state: 'TX',
+  source_url: WILCO_COURT_URL,
+  party: null,
+  phone: null,
+  url: null,
+  term_ends: null,
+  photo_url: null,
+};
+// Example row shape (fill in after confirming on the official page):
+// { ...countyBase, verified_on: 'YYYY-MM-DD', external_id: 'tx-williamson-county-judge',
+//   name: '...', office: 'County Judge', seat: 'County Judge', email: '...' },
+// { ...countyBase, verified_on: 'YYYY-MM-DD', external_id: 'tx-williamson-pct-1',
+//   name: '...', office: 'County Commissioner', seat: 'Precinct 1', email: '...' },
+const COUNTY_ROWS = [];
 const ROWS = [
   {
     ...base,
@@ -123,9 +158,12 @@ async function upsertRows(rows) {
 }
 
 async function main() {
-  await upsertRows(ROWS);
-  console.log(`Upserted ${ROWS.length} local officials.`);
-  console.log('Not seeded (could not be confirmed from official pages): Williamson County Judge, Commissioners Precincts 1-4.');
+  const all = [...ROWS, ...COUNTY_ROWS];
+  await upsertRows(all);
+  console.log(`Upserted ${all.length} local officials (${COUNTY_ROWS.length} county).`);
+  if (COUNTY_ROWS.length === 0) {
+    console.log('Williamson County seats not seeded yet. See the note at the top of COUNTY_ROWS.');
+  }
 }
 
 main().catch(err => {
