@@ -24,6 +24,7 @@ async function main() {
 
   const urls = [
     { loc: `${SITE}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${SITE}/members`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${SITE}/about.html`, changefreq: 'monthly', priority: '0.5' },
   ];
 

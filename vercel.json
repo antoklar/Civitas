@@ -3,7 +3,12 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "civitasus.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "civitasus.com"
+        }
+      ],
       "destination": "https://www.civitasus.com/:path*",
       "statusCode": 301
     }
@@ -11,8 +16,17 @@
   "rewrites": [
     {
       "source": "/representative.html",
-      "has": [{ "type": "query", "key": "bioguide" }],
+      "has": [
+        {
+          "type": "query",
+          "key": "bioguide"
+        }
+      ],
       "destination": "/api/rep-meta"
+    },
+    {
+      "source": "/members",
+      "destination": "/api/members"
     }
   ]
 }
