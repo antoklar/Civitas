@@ -66,6 +66,19 @@ module.exports = async (req, res) => {
       fecFetch(`/candidate/${candidate.candidate_id}/totals/?sort=-coverage_end_date&per_page=1`, apiKey),
     ]);
 
+    // PACs and other committees that gave directly (FEC contributor_type=committee).
+    // Best effort: the rest of the response stands if this call fails.
+    let byCommittee = [];
+    try {
+      const cycle = (() => { const y = new Date().getUTCFullYear(); return y % 2 ? y + 1 : y; })();
+      const pacRes = await fecFetch(`/schedules/schedule_a/?committee_id=${committee.committee_id}&contributor_type=committee&two_year_transaction_period=${cycle}&sort=-contribution_receipt_amount&per_page=100`, apiKey);
+      if (pacRes.ok) {
+        const pacData = await pacRes.json();
+        const rows = (pacData.results || []).map(r => ({ name: r.contributor_name, total: r.contribution_receipt_amount || 0, count: 1 }));
+        byCommittee = aggregate(rows, 'name').map(c => ({ label: c.key, total: c.total }));
+      }
+    } catch { /* leave empty */ }
+
     const employerData = await employerRes.json();
     const stateData = await stateRes.json();
     const totalsData = await totalsRes.json();
@@ -88,6 +101,7 @@ module.exports = async (req, res) => {
         cashOnHand: totals.last_cash_on_hand_end_period,
       } : null,
       byEmployer,
+      byCommittee,
       byState,
       fecUrl: `https://www.fec.gov/data/candidate/${candidate.candidate_id}/`,
     });

@@ -222,6 +222,7 @@
           <span class="section-line"></span>
         </div>
         <div id="donorsContent"></div>
+        <p id="moneyLink" style="margin-top:14px;font-size:.85rem;"></p>
       </div>
 
       <div class="section">
@@ -753,6 +754,10 @@
       }
 
       const chamber = getChamber();
+      const bg = official.bioguideId || new URLSearchParams(location.search).get('bioguide');
+      if (bg) {
+        document.getElementById('moneyLink').innerHTML = `<a href="/money.html?bioguide=${encodeURIComponent(bg)}&name=${encodeURIComponent(official.name)}&chamber=${chamber}" style="color:var(--accent);font-weight:600;text-decoration:none;">See donors side by side with votes →</a>`;
+      }
       el.innerHTML = '<div class="loading-inline"><div class="mini-spinner"></div>Loading donor data…</div>';
 
       try {
@@ -874,20 +879,26 @@
     }
 
     async function init() {
+      const bioguideId = new URLSearchParams(window.location.search).get('bioguide');
       const stored = sessionStorage.getItem('civitas_selected_official');
       if (stored) {
         try {
           const data = JSON.parse(stored);
-          official = data.official;
-          office   = data.office;
-          renderAll();
-          return;
+          // Only trust the stored official when it matches the URL. Otherwise a
+          // link to rep B (bill sponsor, member directory, shared link) opened
+          // in a tab that last viewed rep A would render rep A.
+          const storedId = data.official?.bioguideId;
+          if (!bioguideId || storedId === bioguideId) {
+            official = data.official;
+            office   = data.office;
+            renderAll();
+            return;
+          }
         } catch {
           // fall through to bioguide/redirect handling below
         }
       }
 
-      const bioguideId = new URLSearchParams(window.location.search).get('bioguide');
       if (bioguideId) {
         const ok = await loadFromBioguide(bioguideId);
         if (ok) { renderAll(); return; }

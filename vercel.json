@@ -3,7 +3,12 @@
   "redirects": [
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "civitasus.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "civitasus.com"
+        }
+      ],
       "destination": "https://www.civitasus.com/:path*",
       "statusCode": 301
     }
@@ -11,8 +16,41 @@
   "rewrites": [
     {
       "source": "/representative.html",
-      "has": [{ "type": "query", "key": "bioguide" }],
+      "has": [
+        {
+          "type": "query",
+          "key": "bioguide"
+        }
+      ],
       "destination": "/api/rep-meta"
+    },
+    {
+      "source": "/members",
+      "destination": "/api/rep-meta?view=members"
+    },
+    {
+      "source": "/api/bills-feed",
+      "destination": "/api/bills?op=feed"
+    },
+    {
+      "source": "/api/bills-search",
+      "destination": "/api/bills?op=search"
+    },
+    {
+      "source": "/api/bill-detail",
+      "destination": "/api/bills?op=detail"
+    },
+    {
+      "source": "/api/party-positions",
+      "destination": "/api/bills?op=positions"
+    },
+    {
+      "source": "/api/plain-english",
+      "destination": "/api/bills?op=plain"
+    },
+    {
+      "source": "/api/auth",
+      "destination": "/api/bills?op=auth"
     }
   ]
 }
