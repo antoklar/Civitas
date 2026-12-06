@@ -27,6 +27,30 @@
     {
       "source": "/members",
       "destination": "/api/rep-meta?view=members"
+    },
+    {
+      "source": "/api/bills-feed",
+      "destination": "/api/bills?op=feed"
+    },
+    {
+      "source": "/api/bills-search",
+      "destination": "/api/bills?op=search"
+    },
+    {
+      "source": "/api/bill-detail",
+      "destination": "/api/bills?op=detail"
+    },
+    {
+      "source": "/api/party-positions",
+      "destination": "/api/bills?op=positions"
+    },
+    {
+      "source": "/api/plain-english",
+      "destination": "/api/bills?op=plain"
+    },
+    {
+      "source": "/api/auth",
+      "destination": "/api/bills?op=auth"
     }
   ]
 }
