@@ -66,7 +66,13 @@ function buildDescription(m) {
   return `${m.name} is the ${office}${stateFull ? ` for ${stateFull}` : ''}. See voting record, committee assignments, sponsored legislation, and campaign donors on Civitas.`;
 }
 
+const membersDirectory = require('./_members');
+
 module.exports = async (req, res) => {
+  // /members is rewritten here (see vercel.json) to stay within the plan's
+  // 12-function limit.
+  if (req.query.view === 'members') return membersDirectory(req, res);
+
   const bioguideId = (req.query.bioguide || '').toString().trim();
   const templatePath = path.join(__dirname, '..', 'public', 'representative.html');
   let html = fs.readFileSync(templatePath, 'utf8');

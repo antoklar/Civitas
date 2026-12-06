@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Government Dashboard | Civitas</title>
+  <meta name="description" content="For verified government staff: see where residents report problems, prioritize by community upvotes, and post status updates residents can follow." />
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="https://www.civitasus.com/gov.html" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; --green:#2f6f4f; --blue:#2a5585; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:1200px; margin:0 auto; padding:0 24px 80px; }
+    .topbar { padding:22px 0 18px; border-bottom:1px solid var(--border); margin-bottom:26px; display:flex; justify-content:space-between; align-items:center; }
+    .topbar a { color:var(--accent); font-size:.75rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; text-decoration:none; }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:8px; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.7rem,3.6vw,2.4rem); line-height:1.1; }
+    .juris { color:var(--muted); margin:6px 0 24px; font-size:.95rem; }
+    .gate { background:var(--card); border:1px solid var(--border); padding:28px; max-width:620px; line-height:1.7; }
+    .gate h2 { font-family:'DM Serif Display',serif; margin-bottom:8px; }
+    .gate a { color:var(--accent); font-weight:600; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:20px; }
+    .kpi { background:var(--card); border:1px solid var(--border); padding:14px 16px; border-radius:2px; }
+    .kpi .n { font-family:'DM Serif Display',serif; font-size:1.7rem; }
+    .kpi .l { font-size:.66rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+    .grid { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; margin-bottom:22px; }
+    @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+    #map { height:420px; border:1px solid var(--border); background:#e8e3d8; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:2px; padding:16px; }
+    .card h3 { font-size:.68rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); font-weight:600; margin-bottom:12px; }
+    .bar-row { display:grid; grid-template-columns:130px 1fr 34px; gap:10px; align-items:center; font-size:.84rem; padding:5px 0; }
+    .bar { height:9px; background:var(--accent); min-width:2px; }
+    .bar-val { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .maptools { display:flex; gap:12px; align-items:center; font-size:.82rem; color:var(--muted); margin-top:8px; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    select, input[type=text], textarea { font:inherit; font-size:.86rem; padding:8px 10px; border:1px solid var(--border); border-radius:2px; background:var(--card); }
+    table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); font-size:.86rem; }
+    th { text-align:left; font-size:.64rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; white-space:nowrap; }
+    td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+    tr.row { cursor:pointer; } tr.row:hover { background:var(--cream); }
+    tr.hidden-issue td { opacity:.55; }
+    .chip { display:inline-block; font-size:.62rem; letter-spacing:.5px; text-transform:uppercase; font-weight:600; padding:2px 6px; border-radius:2px; }
+    .st-open { background:#f1ece2; color:var(--muted); } .st-acknowledged { background:#fbf1dc; color:#8a6516; } .st-in_progress { background:#e4eef8; color:var(--blue); } .st-resolved { background:#e2f1e8; color:var(--green); } .st-closed { background:#eee; color:#777; }
+    .expand td { background:var(--cream); }
+    .expand img { max-width:320px; width:100%; border-radius:2px; margin:6px 0; }
+    .update-form { display:grid; grid-template-columns:180px 1fr auto; gap:8px; margin-top:10px; align-items:start; }
+    @media (max-width:700px) { .update-form { grid-template-columns:1fr; } }
+    .btn { background:var(--ink); color:var(--paper); border:none; font:inherit; font-weight:600; font-size:.8rem; padding:9px 14px; border-radius:2px; cursor:pointer; }
+    .btn:hover { background:var(--accent); } .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--border); } .btn:disabled { opacity:.5; }
+    .hist { font-size:.8rem; color:var(--muted); margin-top:8px; }
+    .msg { font-size:.8rem; color:var(--accent); margin-top:6px; min-height:1em; }
+    .section-title { font-family:'DM Serif Display',serif; font-size:1.35rem; margin:26px 0 10px; }
+    .arg { background:var(--card); border:1px solid var(--border); padding:12px 14px; margin-bottom:8px; font-size:.86rem; line-height:1.55; }
+    .arg .flags { color:var(--accent); font-size:.76rem; margin-top:4px; }
+    footer { margin-top:44px; padding-top:16px; border-top:1.5px solid var(--ink); font-size:.75rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar"><a href="/">&#8592; Civitas</a><a href="/issues.html">Public issues map</a></div>
+    <div id="gate" class="gate" hidden></div>
+
+    <div id="dash" hidden>
+      <div class="eyebrow">Government Dashboard</div>
+      <h1 id="orgName"></h1>
+      <p class="juris" id="juris"></p>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid">
+        <div>
+          <div id="map" role="application" aria-label="Heat map of reported issues"></div>
+          <div class="maptools">
+            <label><input type="checkbox" id="showHeat" checked> Heat map (weighted by upvotes)</label>
+            <label><input type="checkbox" id="showPins"> Pins</label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Open issues by category</h3>
+          <div id="cats"></div>
+          <h3 style="margin-top:18px">Oldest open reports</h3>
+          <div id="oldest"></div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Work queue</h2>
+      <div class="toolbar">
+        <select id="fStatus"><option value="active">Active (open, acknowledged, in progress)</option><option value="open">Open</option><option value="acknowledged">Acknowledged</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option><option value="">All</option></select>
+        <select id="fCat"><option value="">All categories</option></select>
+        <select id="fSort"><option value="votes">Most upvoted</option><option value="old">Oldest first</option><option value="new">Newest first</option></select>
+        <span class="juris" id="qCount" style="margin:0"></span>
+      </div>
+      <table>
+        <thead><tr><th>Issue</th><th>Category</th><th>Status</th><th>Upvotes</th><th>Reported</th></tr></thead>
+        <tbody id="queue"></tbody>
+      </table>
+
+      <div id="adminSection" hidden>
+        <h2 class="section-title">Flagged discussion (Civitas admin)</h2>
+        <p class="juris" style="margin-top:0">Arguments hidden after three flags. Restore ones that were flagged unfairly; leave the rest hidden.</p>
+        <div id="flagged"></div>
+      </div>
+    </div>
+
+    <footer>Status updates you post appear on the public <a href="/issues.html">issues map</a> under your office's name, and residents earn points when their reports are resolved.</footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://mhcupdxtgvhmxnddshhd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const CATEGORIES = { roads:'Roads & potholes', lighting:'Streetlights', water:'Water & drainage', trash:'Trash & litter', parks:'Parks', safety:'Public safety', traffic:'Traffic & signals', accessibility:'Accessibility', other:'Other' };
+    const STATUS = { open:'Open', acknowledged:'Acknowledged', in_progress:'In progress', resolved:'Resolved', closed:'Closed' };
+    const ACTIVE = ['open', 'acknowledged', 'in_progress'];
+    const $ = id => document.getElementById(id);
+    const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const days = d => Math.max(0, Math.floor((Date.now() - new Date(d)) / 86400000));
+    const photoUrl = p => sb.storage.from('issue-photos').getPublicUrl(p).data.publicUrl;
+
+    let user, acct, issues = [], updates = [], map, heat, pins, expanded = null;
+
+    function gate(html) { $('gate').innerHTML = html; $('gate').hidden = false; }
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      user = session?.user;
+      if (!user) return gate(`<h2>Government Dashboard</h2><p>For verified city, county and state staff. <a href="/auth.html?next=/gov.html">Sign in</a> to continue.</p>`);
+      const { data, error } = await sb.from('gov_accounts').select('*').eq('user_id', user.id).maybeSingle();
+      acct = data;
+      if (error || !acct) return gate(`<h2>Request access</h2>
+        <p>This dashboard is for verified government staff. It lets your office see where residents report problems, prioritize by community upvotes, and post status updates residents can follow.</p>
+        <p style="margin-top:10px">Email <a href="mailto:hello@civitasus.com?subject=Civitas%20government%20access">hello@civitasus.com</a> from your official government address with your name, office and jurisdiction. You're signed in as ${esc(user.email)}.</p>`);
+      $('dash').hidden = false;
+      $('orgName').textContent = acct.display_label;
+      $('juris').textContent = acct.role === 'admin' ? 'Civitas admin: all jurisdictions (showing the current map area)' : acct.jurisdiction;
+      $('fCat').insertAdjacentHTML('beforeend', Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''));
+
+      map = L.map('map');
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+      pins = L.layerGroup();
+      if (acct.role === 'admin') {
+        map.setView([30.5083, -97.6789], 12);
+        map.on('moveend', () => { clearTimeout(window.__t); window.__t = setTimeout(load, 300); });
+      } else {
+        map.fitBounds([[acct.min_lat, acct.min_lng], [acct.max_lat, acct.max_lng]]);
+      }
+      await load();
+      if (acct.role === 'admin') { $('adminSection').hidden = false; loadFlagged(); }
+    }
+
+    function bounds() {
+      if (acct.role !== 'admin') return { s: acct.min_lat, n: acct.max_lat, w: acct.min_lng, e: acct.max_lng };
+      const b = map.getBounds(); return { s: b.getSouth(), n: b.getNorth(), w: b.getWest(), e: b.getEast() };
+    }
+
+    async function load() {
+      const b = bounds();
+      const { data, error } = await sb.from('issues')
+        .select('id,title,description,category,lat,lng,place_label,photo_path,status,upvote_count,hidden,created_at,updated_at')
+        .gte('lat', b.s).lte('lat', b.n).gte('lng', b.w).lte('lng', b.e)
+        .order('created_at', { ascending: false }).limit(1000);
+      if (error) { $('queue').innerHTML = '<tr><td colspan="5">Couldn\'t load issues.</td></tr>'; return; }
+      issues = data || [];
+      const ids = issues.map(i => i.id);
+      updates = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data: u } = await sb.from('issue_updates').select('issue_id,status,note,author_label,created_at').in('issue_id', ids.slice(i, i + 200)).order('created_at');
+        updates.push(...(u || []));
+      }
+      renderKpis(); renderMap(); renderCats(); renderQueue();
+    }
+
+    function median(arr) { if (!arr.length) return null; const s = arr.slice().sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+    function renderKpis() {
+      const visible = issues.filter(i => !i.hidden);
+      const by = st => visible.filter(i => i.status === st).length;
+      const week = visible.filter(i => days(i.created_at) < 7).length;
+      const resolvedTimes = visible.filter(i => i.status === 'resolved').map(i => {
+        const r = updates.filter(u => u.issue_id === i.id && u.status === 'resolved').pop();
+        return r ? (new Date(r.created_at) - new Date(i.created_at)) / 86400000 : null;
+      }).filter(x => x != null);
+      const med = median(resolvedTimes);
+      const k = [
+        [by('open'), 'Open'], [by('acknowledged'), 'Acknowledged'], [by('in_progress'), 'In progress'],
+        [by('resolved'), 'Resolved'], [week, 'New this week'], [med == null ? '—' : `${med.toFixed(1)}d`, 'Median time to resolve'],
+      ];
+      $('kpis').innerHTML = k.map(([n, l]) => `<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+    }
+
+    function renderMap() {
+      const active = issues.filter(i => !i.hidden && ACTIVE.includes(i.status));
+      if (heat) map.removeLayer(heat);
+      heat = L.heatLayer(active.map(i => [i.lat, i.lng, 1 + i.upvote_count]), { radius: 28, blur: 22, maxZoom: 16, max: Math.max(3, ...active.map(i => 1 + i.upvote_count)) });
+      if ($('showHeat').checked) heat.addTo(map);
+      pins.clearLayers();
+      active.forEach(i => L.circleMarker([i.lat, i.lng], { radius: 5, color: '#fff', weight: 1, fillColor: '#b5371f', fillOpacity: .9 })
+        .bindTooltip(esc(i.title)).on('click', () => { expanded = i.id; renderQueue(); document.querySelector(`[data-id="${i.id}"]`)?.scrollIntoView({ block: 'center' }); }).addTo(pins));
+      if ($('showPins').checked) pins.addTo(map); else map.removeLayer(pins);
+    }
+    $('showHeat').addEventListener('change', renderMap);
+    $('showPins').addEventListener('change', renderMap);
+
+    function renderCats() {
+      const active = issues.filter(i => !i.hidden && ACTIVE.includes(i.status));
+      const counts = {};
+      active.forEach(i => { counts[i.category] = (counts[i.category] || 0) + 1; });
+      const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      $('cats').innerHTML = rows.length ? rows.map(([c, n]) => `<div class="bar-row"><span>${esc(CATEGORIES[c] || c)}</span><div class="bar" style="width:${n / max * 100}%"></div><span class="bar-val">${n}</span></div>`).join('') : '<p class="hist">No open issues. Nice work.</p>';
+      const oldest = active.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 4);
+      $('oldest').innerHTML = oldest.map(i => `<div class="bar-row" style="grid-template-columns:1fr auto"><span>${esc(i.title)}</span><span class="bar-val">${days(i.created_at)}d</span></div>`).join('') || '<p class="hist">—</p>';
+    }
+
+    function filtered() {
+      const st = $('fStatus').value, cat = $('fCat').value, sort = $('fSort').value;
+      let list = issues.filter(i => (st === 'active' ? ACTIVE.includes(i.status) : !st || i.status === st) && (!cat || i.category === cat));
+      if (sort === 'votes') list.sort((a, b) => b.upvote_count - a.upvote_count || new Date(a.created_at) - new Date(b.created_at));
+      if (sort === 'old') list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      if (sort === 'new') list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      return list;
+    }
+
+    function renderQueue() {
+      const list = filtered();
+      $('qCount').textContent = `${list.length} shown`;
+      $('queue').innerHTML = list.length ? list.map(i => {
+        const row = `<tr class="row${i.hidden ? ' hidden-issue' : ''}" data-id="${i.id}">
+          <td><strong>${esc(i.title)}</strong>${i.hidden ? ' <span class="chip st-closed">Hidden</span>' : ''}${i.place_label ? `<br><span class="hist">${esc(i.place_label)}</span>` : ''}</td>
+          <td>${esc(CATEGORIES[i.category] || i.category)}</td>
+          <td><span class="chip st-${i.status}">${STATUS[i.status]}</span></td>
+          <td>${i.upvote_count}</td>
+          <td>${days(i.created_at)}d ago</td></tr>`;
+        if (expanded !== i.id) return row;
+        const hist = updates.filter(u => u.issue_id === i.id);
+        return row + `<tr class="expand"><td colspan="5">
+          ${i.description ? `<div style="white-space:pre-wrap">${esc(i.description)}</div>` : ''}
+          ${i.photo_path ? `<img src="${esc(photoUrl(i.photo_path))}" alt="Reported issue photo">` : ''}
+          <div class="hist"><a href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lng}#map=18/${i.lat}/${i.lng}" target="_blank" rel="noopener">Open location</a> · ${i.lat.toFixed(5)}, ${i.lng.toFixed(5)}</div>
+          ${hist.length ? `<div class="hist">${hist.map(h => `<div><span class="chip st-${h.status}">${STATUS[h.status]}</span> ${esc(h.author_label)} · ${new Date(h.created_at).toLocaleDateString()}${h.note ? ` · ${esc(h.note)}` : ''}</div>`).join('')}</div>` : ''}
+          <form class="update-form" data-issue="${i.id}">
+            <select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === i.status ? ' selected' : ''}>${v}</option>`).join('')}</select>
+            <input type="text" name="note" maxlength="1000" placeholder="Public note for residents (e.g. 'Crew scheduled for Tuesday')">
+            <button class="btn" type="submit">Post update</button>
+          </form>
+          <button class="btn ghost" type="button" data-hide="${i.id}" style="margin-top:8px">${i.hidden ? 'Unhide report' : 'Hide report (spam, abuse, duplicate)'}</button>
+          <div class="msg" id="msg-${i.id}"></div>
+        </td></tr>`;
+      }).join('') : '<tr><td colspan="5" class="hist">Nothing matches these filters.</td></tr>';
+    }
+    ['fStatus', 'fCat', 'fSort'].forEach(id => $(id).addEventListener('change', renderQueue));
+
+    $('queue').addEventListener('click', async e => {
+      const hide = e.target.closest('[data-hide]');
+      if (hide) {
+        const i = issues.find(x => x.id === hide.dataset.hide);
+        const next = !i.hidden;
+        const { error } = await sb.rpc('moderate_issue', { p_issue: i.id, p_hidden: next });
+        if (error) { $(`msg-${i.id}`).textContent = 'Couldn\'t change visibility.'; return; }
+        i.hidden = next; renderQueue(); renderKpis(); renderMap(); renderCats(); return;
+      }
+      const row = e.target.closest('tr.row');
+      if (row) { expanded = expanded === row.dataset.id ? null : row.dataset.id; renderQueue(); }
+    });
+
+    $('queue').addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, id = f.dataset.issue, btn = f.querySelector('button');
+      btn.disabled = true;
+      const status = f.status.value, note = f.note.value.trim() || null;
+      const { error } = await sb.from('issue_updates').insert({ issue_id: id, author_id: user.id, status, note });
+      if (error) { $(`msg-${id}`).textContent = 'Couldn\'t post the update. This report may be outside your jurisdiction.'; btn.disabled = false; return; }
+      const i = issues.find(x => x.id === id);
+      i.status = status;
+      updates.push({ issue_id: id, status, note, author_label: acct.display_label, created_at: new Date().toISOString() });
+      renderQueue(); renderKpis(); renderMap(); renderCats();
+      $(`msg-${id}`) && ($(`msg-${id}`).textContent = 'Posted. Residents can see it on the issues map.');
+    });
+
+    // ── Admin: flagged discourse ──────────────────────────────────────────
+    async function loadFlagged() {
+      const { data } = await sb.from('discourse_arguments').select('id,bill_key,side,claim,reasoning,flag_count,created_at').eq('hidden', true).order('created_at', { ascending: false }).limit(100);
+      const list = data || [];
+      let reasons = {};
+      if (list.length) {
+        const { data: f } = await sb.from('discourse_flags').select('argument_id,reason').in('argument_id', list.map(a => a.id));
+        (f || []).forEach(x => { (reasons[x.argument_id] ||= []).push(x.reason.replace('_', ' ')); });
+      }
+      $('flagged').innerHTML = list.length ? list.map(a => {
+        const [c, t, n] = a.bill_key.split('-');
+        return `<div class="arg" data-arg="${a.id}">
+          <strong>${esc(a.claim)}</strong> <span class="hist">(${a.side} · <a href="/ballot.html?congress=${c}&type=${t}&number=${n}">${esc(t.toUpperCase())} ${esc(n)}</a>)</span>
+          <div>${esc(a.reasoning)}</div>
+          <div class="flags">${a.flag_count} flags: ${esc((reasons[a.id] || []).join(', '))}</div>
+          <button class="btn ghost" type="button" data-restore="${a.id}" style="margin-top:6px">Restore (flagged unfairly)</button>
+        </div>`;
+      }).join('') : '<p class="hist">No hidden arguments.</p>';
+    }
+    $('flagged').addEventListener('click', async e => {
+      const b = e.target.closest('[data-restore]'); if (!b) return;
+      const { error } = await sb.rpc('moderate_argument', { p_argument: b.dataset.restore, p_hidden: false });
+      if (!error) loadFlagged();
+    });
+
+    init();
+  </script>
+</body>
+</html>

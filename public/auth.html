@@ -145,6 +145,11 @@
   <script>
     const SUPABASE_URL = 'https://mhcupdxtgvhmxnddshhd.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+    // Where to go after sign-in: ?next=/some/path (same-site paths only).
+    const NEXT_URL = (() => {
+      const n = new URLSearchParams(location.search).get('next') || '';
+      return /^\/(?!\/)[\w\-./?=&%]*$/.test(n) ? n : '/dashboard.html';
+    })();
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const tabs = document.querySelectorAll('.tab');
@@ -172,7 +177,7 @@
 
     (async function redirectIfSignedIn() {
       const { data: { session } } = await sb.auth.getSession();
-      if (session) window.location.href = '/dashboard.html';
+      if (session) window.location.href = NEXT_URL;
     })();
 
     loginForm.addEventListener('submit', async e => {
@@ -192,7 +197,7 @@
         }
         return;
       }
-      window.location.href = '/dashboard.html';
+      window.location.href = NEXT_URL;
     });
 
     signupForm.addEventListener('submit', async e => {

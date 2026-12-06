@@ -189,6 +189,8 @@
       .contact-rep-card { flex-direction: column; align-items: flex-start; }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/discourse.js" defer></script>
 </head>
 <body>
   <div class="app">
@@ -275,6 +277,14 @@
           <span class="level-line"></span>
         </div>
         <div id="donorsContainer"></div>
+      </section>
+
+      <section class="dash-section">
+        <div class="level-header">
+          <span class="level-label">Civil Discourse</span>
+          <span class="level-line"></span>
+        </div>
+        <div id="discourseContainer"></div>
       </section>
 
       <section class="dash-section">
@@ -754,6 +764,12 @@
         renderOfficialText(bill);
         renderDonors(bill);
         messageTemplate.value = buildMessageTemplate(bill);
+        if (window.CivitasDiscourse) {
+          CivitasDiscourse.mount(document.getElementById('discourseContainer'), {
+            billKey: `${bill.congress}-${String(bill.type || '').toLowerCase()}-${bill.number}`,
+            billLabel: billLabel(bill),
+          });
+        }
 
         // Reset on-demand sections for the newly loaded bill.
         translateBtn.disabled = false; translateBtn.textContent = '✨ Translate to Plain English';
