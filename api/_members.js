@@ -1,10 +1,15 @@
-// /api/members — server-rendered directory of every current member of
+// Member directory renderer. Served at /members through api/rep-meta.js
+// (vercel.json rewrites /members to /api/rep-meta?view=members). The leading
+// underscore keeps Vercel from deploying this file as its own function: the
+// Hobby plan allows 12, and the project is already at 12.
+//
+// Server-rendered directory of every current member of
 // Congress, grouped by state, each linking to its profile page.
 //
 // Why: rep profiles were only reachable after an address search (JS), so
 // Google had no internal links to follow — only the sitemap. A plain-HTML
 // directory gives every profile a crawlable link from a real page, and is
-// useful to people in its own right. Served at /members via vercel.json.
+// useful to people in its own right.
 //
 // Data: unitedstates/congress-legislators (no key), cached per warm instance
 // and at the CDN for a day.
