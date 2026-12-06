@@ -26,7 +26,7 @@
     },
     {
       "source": "/members",
-      "destination": "/api/members"
+      "destination": "/api/rep-meta?view=members"
     }
   ]
 }
