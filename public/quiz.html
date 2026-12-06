@@ -17,6 +17,7 @@
   <meta name="theme-color" content="#b5371f" />
   <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -76,6 +77,8 @@
     .fineprint { font-size: 0.78rem; color: var(--muted); line-height: 1.6; margin-top: 36px; }
     footer { margin-top: 60px; padding-top: 20px; border-top: 1.5px solid var(--ink); font-size: 0.75rem; color: var(--muted); }
     footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .save-note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .save-note a { color: var(--accent); font-weight: 600; text-decoration: none; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -125,6 +128,7 @@
         <button class="btn ghost" id="retakeBtn" type="button">Retake</button>
       </div>
       <div class="toast" id="toast" aria-live="polite"></div>
+      <p class="save-note" id="saveNote" hidden></p>
       <p class="fineprint">How scoring works: each answer counts from −2 (strongly disagree) to +2 (strongly agree), flipped for statements that point the other way, then averaged per dimension. "No opinion" answers are left out. This is a reflection tool, not a scientific instrument.</p>
     </section>
 
@@ -294,6 +298,37 @@
       save({ answers, idx, done: true });
       history.replaceState(null, '', `?r=${encodeResult(res)}`);
       renderResults(res, false);
+      saveToAccount(res);
+    }
+
+    // ── Account save (optional) ────────────────────────────────────────────
+    // Signed-in users get their five scores (not answers) saved so the
+    // dashboard can show them next to their reps' votes. Signed-out users are
+    // offered a sign-in link; nothing is sent anywhere for them.
+    const SUPABASE_URL = 'https://mhcupdxtgvhmxnddshhd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+    let sb = null;
+    try { sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null; } catch { sb = null; }
+
+    async function saveToAccount(res) {
+      const note = $('saveNote');
+      if (!sb) return;
+      let session = null;
+      try { ({ data: { session } } = await sb.auth.getSession()); } catch {}
+      if (!session) {
+        note.innerHTML = '<a href="/auth.html">Sign in</a> to save this result and see it next to your representatives\' votes on your dashboard.';
+        note.hidden = false;
+        return;
+      }
+      const scores = {};
+      for (const k of Object.keys(AXES)) scores[k] = res[k].value === null ? null : Math.round(res[k].value * 100) / 100;
+      const { error } = await sb.from('quiz_results').upsert({
+        user_id: session.user.id, scores, quiz_version: 1, updated_at: new Date().toISOString(),
+      });
+      note.innerHTML = error
+        ? 'Couldn\'t save to your account right now. Your result is still saved in this browser.'
+        : 'Saved. <a href="/dashboard.html#values">See it next to your representatives\' votes →</a>';
+      note.hidden = false;
     }
 
     function renderResults(res, shared) {
