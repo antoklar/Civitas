@@ -186,6 +186,32 @@
       .rep-card { grid-template-columns: 44px 1fr; }
       .rep-side { display: none; }
     }
+
+    /* ── Values vs. votes ── */
+    .values-axis { background: var(--card, #fff); border: 1px solid var(--border); border-radius: 2px; padding: 16px 18px; margin-bottom: 10px; }
+    .values-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .values-name { font-size: 0.66rem; letter-spacing: 3px; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+    .values-verdict { font-family: 'DM Serif Display', serif; font-size: 1.05rem; }
+    .values-track { position: relative; height: 6px; background: #ece6db; border-radius: 3px; margin: 12px 6px 6px; }
+    .values-track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border); }
+    .values-marker { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--accent); }
+    .values-poles { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); }
+    .values-votes { list-style: none; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .values-votes li { font-size: 0.85rem; line-height: 1.55; padding: 5px 0; }
+    .values-votes .cast { font-weight: 600; }
+    .values-votes a { color: var(--ink); }
+    .values-votes .none { color: var(--muted); font-style: italic; }
+    .values-foot { font-size: 0.78rem; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+    .values-foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+    /* ── Upcoming civic events ── */
+    .ev-row { display:flex; gap:14px; align-items:center; background:#fff; border:1px solid var(--border); border-radius:2px; padding:12px 14px; margin-bottom:8px; }
+    .ev-date { text-align:center; min-width:46px; border-right:1px solid var(--border); padding-right:12px; }
+    .ev-date .d { font-family:'DM Serif Display',serif; font-size:1.5rem; line-height:1; }
+    .ev-date .m { font-size:.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+    .ev-title { font-weight:600; font-size:.92rem; }
+    .ev-meta { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .ev-meta a { color:var(--accent); font-weight:600; text-decoration:none; }
   </style>
 </head>
 <body>
@@ -251,6 +277,16 @@
       <div id="repsContainer"></div>
     </section>
 
+    <section class="dash-section" id="values">
+      <div class="level-header">
+        <span class="level-label">Your Values vs. Their Votes</span>
+        <span class="level-line"></span>
+      </div>
+      <div id="valuesContainer">
+        <div class="feed-loading"><div class="feed-mini-spinner"></div>Loading…</div>
+      </div>
+    </section>
+
     <section class="dash-section">
       <div class="level-header">
         <span class="level-label">What's Happening in Congress</span>
@@ -293,18 +329,14 @@
         <span class="level-label">Upcoming Civic Events</span>
         <span class="level-line"></span>
       </div>
-      <div class="empty-card">
-        <div class="empty-icon">🗓️</div>
-        <div>
-          <h3>Coming soon</h3>
-          <p>Town halls, local elections, and community meetings near you will show up here.</p>
-        </div>
+      <div id="eventsContainer">
+        <div class="feed-loading"><div class="feed-mini-spinner"></div>Loading…</div>
       </div>
     </section>
 
     <footer class="footer">
       <span class="footer-brand">Civitas</span>
-      <span class="footer-note">Information is power. So is knowing who to call. · <a href="/about.html">About Civitas</a></span>
+      <span class="footer-note">Information is power. So is knowing who to call. · <a href="/quiz.html">Values Quiz</a> · <a href="/about.html">About Civitas</a></span>
     </footer>
   </div>
 
@@ -400,6 +432,7 @@
     let addresses = [];
     let allRepsData = [];
     let repsBioguideMap = {};
+    let valuesLegislators = [];
     let repsBuckets = null;
     let activeRepsTab = 'National';
     let activeBranchTab = 'Executive';
@@ -743,6 +776,7 @@
       // Local officials come from the curated local_officials table, not
       // from the Census-derived offices above.
       grouped.Local = (data.local || []).map(normalizeLocal);
+      loadCivicEvents([...new Set((data.local || []).map(r => r.jurisdiction).filter(Boolean))]);
 
       repsBioguideMap = {};
       (data.officials || []).forEach(o => {
@@ -750,6 +784,23 @@
       });
       const bioguideIds = Object.keys(repsBioguideMap);
       if (bioguideIds.length) loadRepsActivityFeed(bioguideIds);
+
+      // Federal legislators with their chamber, for "Your Values vs. Their Votes".
+      const federal = [];
+      (data.offices || []).forEach(office => {
+        if (LEVEL_MAP[office.levels?.[0]] !== 'National') return;
+        (office.officialIndices || []).forEach(idx => {
+          const o = data.officials?.[idx];
+          if (!o?.bioguideId || federal.some(f => f.bioguideId === o.bioguideId)) return;
+          federal.push({
+            bioguideId: o.bioguideId,
+            chamber: /senat/i.test(office.name || '') ? 'senate' : 'house',
+            lastName: String(o.name || '').trim().split(/\s+/).pop(),
+          });
+        });
+      });
+      valuesLegislators = federal;
+      loadValuesVotes(federal);
 
       grouped.National.Executive = [
         normalizeStatic(NATIONAL_STATIC.president.name, NATIONAL_STATIC.president.office, NATIONAL_STATIC.president.party),
@@ -958,6 +1009,7 @@
         renderRepsData(data);
       } catch (err) {
         showRepsStatus('⚠️', 'Couldn\'t look up representatives', err.message || 'Please check this address under My Addresses and try again.');
+        loadCivicEvents([]);
       }
     }
 
@@ -975,6 +1027,140 @@
       }
     });
 
+
+    // ── Values vs. votes (V6) ─────────────────────────────────────────────
+    // Shows the user's saved quiz result next to their federal legislators'
+    // recent roll-call votes on related topics. Deliberately does NOT score
+    // or rate the representatives: the user reads the votes and decides.
+    const VALUE_AXES = {
+      economy: { name: 'Economy',     poleA: 'Free markets',       poleB: 'Active government',
+                 areas: ['Taxation', 'Economics and Public Finance', 'Health', 'Labor and Employment', 'Commerce', 'Finance and Financial Sector', 'Social Welfare', 'Housing and Community Development', 'Agriculture and Food'] },
+      social:  { name: 'Society',     poleA: 'Tradition',          poleB: 'Change',
+                 areas: ['Families', 'Education', 'Civil Rights and Liberties, Minority Issues', 'Arts, Culture, Religion', 'Sports and Recreation', 'Native Americans'] },
+      liberty: { name: 'Liberty',     poleA: 'Individual freedom', poleB: 'Collective security',
+                 areas: ['Crime and Law Enforcement', 'Emergency Management', 'Science, Technology, Communications'] },
+      world:   { name: 'World',       poleA: 'National focus',     poleB: 'Global engagement',
+                 areas: ['International Affairs', 'Armed Forces and National Security', 'Foreign Trade and International Finance', 'Immigration'] },
+      power:   { name: 'Who decides', poleA: 'Local control',      poleB: 'National standards',
+                 areas: ['Government Operations and Politics', 'Congress', 'Law', 'Environmental Protection', 'Transportation and Public Works', 'Energy', 'Public Lands and Natural Resources', 'Water Resources Development'] },
+    };
+    const AREA_TO_AXIS = {};
+    for (const [k, a] of Object.entries(VALUE_AXES)) a.areas.forEach(area => { AREA_TO_AXIS[area] = k; });
+
+    let valuesScores = null;      // null = not loaded / none saved
+    let valuesVotesKey = '';      // guards against stale renders when address changes
+
+    function escHtml(s = '') {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function valuesVerdict(axis, v) {
+      if (v === null || v === undefined) return 'Skipped';
+      const a = Math.abs(v);
+      if (a < 0.2) return 'Balanced';
+      return `${a >= 0.6 ? 'Strongly toward' : 'Leans toward'} ${(v < 0 ? axis.poleA : axis.poleB).toLowerCase()}`;
+    }
+
+    async function loadValues() {
+      const el = document.getElementById('valuesContainer');
+      const { data, error } = await sb.from('quiz_results').select('scores, updated_at').eq('user_id', currentUser.id).maybeSingle();
+      if (error || !data) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">🪞</div><div>
+          <h3>Take the Values Quiz</h3>
+          <p>Answer 20 statements (about 4 minutes), then see where you stand next to how your representatives actually vote. No party labels. <a href="/quiz.html" style="color:var(--accent);font-weight:600;text-decoration:none;">Start →</a></p>
+        </div></div>`;
+        return;
+      }
+      valuesScores = data.scores;
+      renderValues(null);
+    }
+
+    function renderValues(votesByAxis, reps) {
+      if (!valuesScores) return;
+      const el = document.getElementById('valuesContainer');
+      el.innerHTML = Object.entries(VALUE_AXES).map(([key, axis]) => {
+        const v = valuesScores[key];
+        const pct = v === null || v === undefined ? null : 50 + v * 50;
+        let votesHtml = '';
+        if (votesByAxis === null) {
+          votesHtml = '<ul class="values-votes"><li class="none">Loading your representatives\' related votes…</li></ul>';
+        } else if (votesByAxis) {
+          // One line per roll call, with each of the user's reps' votes on it.
+          const groups = [];
+          for (const x of votesByAxis[key] || []) {
+            const id = `${x.legislation || x.question}|${(x.date || '').slice(0, 10)}`;
+            let g = groups.find(g => g.id === id);
+            if (!g) groups.push(g = { id, ...x, casts: [] });
+            g.casts.push(`${escHtml(x.rep)}: <span class="cast">${escHtml(String(x.castText || '—').replace(/^Voted\s+/i, ''))}</span>`);
+          }
+          votesHtml = `<ul class="values-votes">${groups.length ? groups.slice(0, 4).map(g => `<li>
+            ${g.billUrl ? `<a href="${escHtml(g.billUrl)}" target="_blank" rel="noopener">${escHtml(g.billTitle || g.legislation || g.question)}</a>` : escHtml(g.billTitle || g.question || '')}${g.result ? ` <span style="color:var(--muted)">(${escHtml(g.result)})</span>` : ''}
+            <br>${g.casts.join(' · ')}
+          </li>`).join('') : '<li class="none">No recent roll-call votes on this topic.</li>'}</ul>`;
+        }
+        return `<div class="values-axis">
+          <div class="values-head"><span class="values-name">${axis.name}</span><span class="values-verdict">${valuesVerdict(axis, v)}</span></div>
+          <div class="values-track">${pct === null ? '' : `<span class="values-marker" style="left:${pct}%"></span>`}</div>
+          <div class="values-poles"><span>${axis.poleA}</span><span>${axis.poleB}</span></div>
+          ${votesHtml}
+        </div>`;
+      }).join('') + `<p class="values-foot">Votes come from your U.S. senators' and representative's most recent roll calls, grouped by the bill's official Congress.gov policy area. We don't score your representatives. Read their votes next to your answers and decide for yourself. <a href="/quiz.html">Retake the quiz</a></p>`;
+    }
+
+    async function loadValuesVotes(legislators) {
+      if (!valuesScores) return;
+      const key = legislators.map(l => l.bioguideId).join(',');
+      valuesVotesKey = key;
+      if (!legislators.length) { renderValues({}); return; }
+      renderValues(null);
+      const results = await Promise.all(legislators.map(async l => {
+        try {
+          const r = await fetch(`/api/congress?action=votes&bioguideId=${encodeURIComponent(l.bioguideId)}&chamber=${l.chamber}&withPolicy=1`);
+          const d = await r.json();
+          return (d.votes || []).map(v => ({ ...v, rep: l.lastName }));
+        } catch { return []; }
+      }));
+      if (valuesVotesKey !== key) return; // address changed while loading
+      const byAxis = {};
+      results.flat().forEach(v => {
+        const axis = AREA_TO_AXIS[v.policyArea];
+        if (!axis) return;
+        (byAxis[axis] ||= []).push(v);
+      });
+      for (const list of Object.values(byAxis)) list.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+      renderValues(byAxis, legislators);
+    }
+
+
+    // ── Upcoming civic events (V8.6) ──────────────────────────────────────
+    let eventsKey = '';
+    async function loadCivicEvents(places) {
+      const el = document.getElementById('eventsContainer');
+      const key = places.join('|'); eventsKey = key;
+      const more = `<a href="/calendar.html${places[0] ? `?place=${encodeURIComponent(places[0] + ', TX')}` : ''}">Full calendar →</a>`;
+      if (!places.length) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">🗓️</div><div><h3>No local calendar for this address yet</h3><p>Meetings appear here once your city or county posts them on Civitas. ${more}</p></div></div>`;
+        return;
+      }
+      const since = new Date(Date.now() - 3 * 3600e3).toISOString();
+      const { data, error } = await sb.from('civic_events').select('id,title,body_name,kind,starts_at,location,agenda_url,stream_url,source_url')
+        .in('jurisdiction', places).gte('starts_at', since).order('starts_at').limit(5);
+      if (eventsKey !== key) return;
+      if (error || !data?.length) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">🗓️</div><div><h3>No upcoming meetings posted</h3><p>Nothing posted yet for ${places.map(escHtml).join(' or ')}. ${more}</p></div></div>`;
+        return;
+      }
+      el.innerHTML = data.map(e => {
+        const d = new Date(e.starts_at);
+        return `<div class="ev-row">
+          <div class="ev-date"><div class="d">${d.getDate()}</div><div class="m">${d.toLocaleDateString(undefined, { month: 'short' })}</div></div>
+          <div><div class="ev-title">${escHtml(e.title)}</div>
+          <div class="ev-meta">${escHtml(e.body_name)} · ${d.toLocaleTimeString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}${e.location ? ` · ${escHtml(e.location)}` : ''}
+            ${e.agenda_url ? ` · <a href="${escHtml(e.agenda_url)}" target="_blank" rel="noopener">Agenda</a>` : ''}${e.stream_url ? ` · <a href="${escHtml(e.stream_url)}" target="_blank" rel="noopener">Watch</a>` : ''}</div></div>
+        </div>`;
+      }).join('') + `<p class="values-foot">${more}</p>`;
+    }
+
     // ── Init ──────────────────────────────────────────────────────────────
     (async function init() {
       const { data: { session } } = await sb.auth.getSession();
@@ -982,8 +1168,13 @@
       currentUser = session.user;
       renderUser(currentUser);
       loadTrendingFeed();
+      // Quiz result first, so it can pair with reps as soon as they resolve.
+      const valuesReady = loadValues().catch(() => {});
       try {
         await loadAddresses();
+        if (!addresses.length) loadCivicEvents([]);
+        await valuesReady;
+        if (valuesScores && valuesLegislators.length && !valuesVotesKey) loadValuesVotes(valuesLegislators);
       } catch (err) {
         console.error(err);
         showRepsStatus('⚠️', 'Couldn\'t look up representatives', 'Something went wrong loading your dashboard data. Try refreshing the page.');

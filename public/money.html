@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Follow the Money — Federal Budget, Spending by State, and Campaign Donors | Civitas</title>
+  <meta name="description" content="See where the federal budget goes, how much federal money reaches your state and county, and who funds your representatives next to how they vote." />
+  <link rel="canonical" href="https://www.civitasus.com/money.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Follow the Money | Civitas" />
+  <meta property="og:description" content="Where the federal budget goes, what reaches your state, and who funds your representatives." />
+  <meta property="og:url" content="https://www.civitasus.com/money.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:900px; margin:0 auto; padding:0 24px 100px; }
+    .topbar { padding:24px 0 20px; border-bottom:1px solid var(--border); margin-bottom:40px; display:flex; justify-content:space-between; align-items:center; }
+    .topbar a { color:var(--accent); font-size:.75rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; text-decoration:none; }
+    .brand { font-family:'DM Serif Display',serif; color:var(--muted); }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:12px; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(2rem,5vw,3rem); line-height:1.05; margin-bottom:14px; }
+    h1 em { color:var(--accent); }
+    .lede { font-size:1.05rem; line-height:1.7; color:var(--muted); font-weight:300; margin-bottom:40px; max-width:680px; }
+    section { margin-bottom:56px; }
+    .section-header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+    .section-label { font-size:.68rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:var(--muted); white-space:nowrap; }
+    .section-line { flex:1; height:1px; background:var(--border); }
+    h2 { font-family:'DM Serif Display',serif; font-size:1.6rem; margin-bottom:8px; }
+    .sub { color:var(--muted); font-size:.9rem; line-height:1.6; margin-bottom:20px; }
+    .bar-row { display:grid; grid-template-columns:minmax(140px,240px) 1fr 90px; gap:12px; align-items:center; padding:7px 0; font-size:.88rem; }
+    .bar-row a { color:var(--ink); text-decoration:none; }
+    .bar-row a:hover { color:var(--accent); }
+    .bar { height:10px; background:var(--accent); border-radius:1px; min-width:2px; }
+    .bar.gold { background:var(--gold); }
+    .bar-val { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:.82rem; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
+    .stat { background:var(--card); border:1px solid var(--border); padding:16px 18px; border-radius:2px; }
+    .stat-num { font-family:'DM Serif Display',serif; font-size:1.6rem; }
+    .stat-label { font-size:.7rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+    select { font:inherit; padding:9px 12px; border:1px solid var(--ink); background:var(--card); border-radius:2px; margin-bottom:20px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+    @media (max-width:720px) { .two-col { grid-template-columns:1fr; } .bar-row { grid-template-columns:120px 1fr 80px; } }
+    .col-title { font-size:.68rem; letter-spacing:2.5px; text-transform:uppercase; font-weight:600; margin:14px 0 6px; }
+    .vote { padding:8px 0; border-bottom:1px solid var(--border); font-size:.86rem; line-height:1.5; }
+    .vote a { color:var(--ink); }
+    .tag { display:inline-block; font-size:.66rem; letter-spacing:.5px; color:var(--accent); background:var(--accent-light); padding:1px 6px; border-radius:2px; margin-right:6px; }
+    .cast { font-weight:600; }
+    .note { border-left:3px solid var(--gold); padding:12px 16px; background:var(--cream); font-size:.86rem; line-height:1.65; margin:18px 0; }
+    .muted { color:var(--muted); font-size:.88rem; }
+    .loading { color:var(--muted); font-size:.88rem; padding:12px 0; }
+    .source { font-size:.75rem; color:var(--muted); margin-top:12px; }
+    .source a { color:var(--accent); text-decoration:none; }
+    footer { margin-top:60px; padding-top:20px; border-top:1.5px solid var(--ink); font-size:.75rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar"><a href="/">&#8592; Civitas</a><span class="brand">Follow the Money</span></div>
+
+    <div class="eyebrow">Follow the Money</div>
+    <h1>Where the money <em>goes</em>, and where it comes from</h1>
+    <p class="lede">The federal budget by agency, how much federal money lands in your state and county, and who funds your representatives, shown next to how they vote. All from official public records.</p>
+
+    <section id="repSection" hidden>
+      <div class="section-header"><span class="section-label">Your representative</span><span class="section-line"></span></div>
+      <h2 id="repTitle"></h2>
+      <div class="note">A contribution doesn't prove a vote was bought, and a vote doesn't prove it wasn't. We put the money and the votes side by side; you draw the conclusions.</div>
+      <div class="two-col">
+        <div>
+          <div class="col-title">Who funds them</div>
+          <div id="repMoney"><div class="loading">Loading campaign finance records…</div></div>
+        </div>
+        <div>
+          <div class="col-title">How they vote</div>
+          <div id="repVotes"><div class="loading">Loading recent votes…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-header"><span class="section-label">The federal budget</span><span class="section-line"></span></div>
+      <h2>Where federal dollars go</h2>
+      <p class="sub" id="budgetSub">Budget authority by agency: how much each one is allowed to spend this fiscal year.</p>
+      <div id="agencies"><div class="loading">Loading agency budgets…</div></div>
+      <p class="source">Source: <a href="https://www.usaspending.gov" target="_blank" rel="noopener">USAspending.gov</a>, U.S. Department of the Treasury.</p>
+    </section>
+
+    <section>
+      <div class="section-header"><span class="section-label">Close to home</span><span class="section-line"></span></div>
+      <h2>Federal money in your state</h2>
+      <p class="sub" id="geoSub">Contracts, grants, loans and direct payments obligated to work performed in each state, for the last full fiscal year.</p>
+      <label for="stateSelect" class="muted">State </label>
+      <select id="stateSelect"></select>
+      <div id="geo"><div class="loading">Loading…</div></div>
+      <p class="source">Source: <a href="https://www.usaspending.gov/search" target="_blank" rel="noopener">USAspending.gov award search</a>. Counts federal awards (contracts, grants, loans, direct payments) by where the work happens. Not every federal dollar is reported as an award by place, so totals are lower than all federal spending in a state.</p>
+    </section>
+
+    <footer><a href="/">Civitas</a> · <a href="/members">All members of Congress</a> · <a href="/quiz.html">Values Quiz</a> · <a href="/about.html">About</a></footer>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function money(n) {
+      if (n == null || isNaN(n)) return '—';
+      const a = Math.abs(n);
+      if (a >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
+      if (a >= 1e9)  return `$${(n / 1e9).toFixed(1)}B`;
+      if (a >= 1e6)  return `$${(n / 1e6).toFixed(1)}M`;
+      if (a >= 1e3)  return `$${(n / 1e3).toFixed(0)}K`;
+      return `$${Math.round(n).toLocaleString()}`;
+    }
+    const perPerson = n => n == null ? '—' : `$${Math.round(n).toLocaleString()}`;
+    const ordinal = n => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th');
+
+    function bars(rows, { gold = false } = {}) {
+      const max = Math.max(...rows.map(r => r.value), 1);
+      return rows.map(r => `<div class="bar-row">
+        <span>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>` : esc(r.label)}</span>
+        <div class="bar${gold ? ' gold' : ''}" style="width:${(r.value / max) * 100}%"></div>
+        <span class="bar-val">${esc(r.display || money(r.value))}</span>
+      </div>`).join('');
+    }
+
+    // ── Federal budget by agency ──────────────────────────────────────────
+    async function loadAgencies() {
+      try {
+        const d = await fetch('/api/money?op=agencies').then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        $('budgetSub').textContent = `Budget authority by agency for fiscal year ${d.fiscalYear}: how much each is allowed to commit. Total across ${d.agencyCount} agencies: ${money(d.totalBudgetAuthority)}. Top ${d.agencies.length} shown.`;
+        $('agencies').innerHTML = bars(d.agencies.map(a => ({
+          label: a.abbreviation ? `${a.name} (${a.abbreviation})` : a.name,
+          value: a.budgetAuthority,
+          display: `${money(a.budgetAuthority)} · ${(a.share * 100).toFixed(1)}%`,
+          url: a.url,
+        })));
+      } catch {
+        $('agencies').innerHTML = '<p class="muted">Federal budget data is unavailable right now. Try again later.</p>';
+      }
+    }
+
+    // ── Spending by state / county ────────────────────────────────────────
+    const STATES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',PR:'Puerto Rico' };
+
+    async function loadGeo(state) {
+      $('geo').innerHTML = '<div class="loading">Loading…</div>';
+      try {
+        const d = await fetch(`/api/money?op=geography&state=${state}`).then(r => r.json());
+        if (d.error) throw new Error(d.error);
+        if (!d.state) { $('geo').innerHTML = '<p class="muted">No award data for this state.</p>'; return; }
+        const s = d.state;
+        $('geoSub').textContent = `Contracts, grants, loans and direct payments obligated to work performed in each state, fiscal year ${d.fiscalYear} (Oct ${d.fiscalYear - 1} – Sep ${d.fiscalYear}).`;
+        let html = `<div class="stats">
+          <div class="stat"><div class="stat-num">${money(s.amount)}</div><div class="stat-label">Federal awards in ${esc(s.name)}</div></div>
+          <div class="stat"><div class="stat-num">${perPerson(s.perCapita)}</div><div class="stat-label">Per resident</div></div>
+          <div class="stat"><div class="stat-num">${ordinal(s.rank)}</div><div class="stat-label">of ${s.of} in total</div></div>
+          ${s.perCapitaRank ? `<div class="stat"><div class="stat-num">${ordinal(s.perCapitaRank)}</div><div class="stat-label">per resident</div></div>` : ''}
+        </div>`;
+        if (d.counties.length) {
+          html += `<div class="col-title">Top counties in ${esc(s.name)}</div>` + bars(d.counties.map(c => ({
+            label: c.name, value: c.amount,
+            display: c.perCapita != null ? `${money(c.amount)} · ${perPerson(c.perCapita)}/person` : money(c.amount),
+          })), { gold: true });
+        }
+        $('geo').innerHTML = html;
+      } catch {
+        $('geo').innerHTML = '<p class="muted">Spending data is unavailable right now. Try again later.</p>';
+      }
+    }
+
+    // ── A representative's donors next to their votes ─────────────────────
+    async function loadRep(p) {
+      const name = p.get('name'), chamber = p.get('chamber') === 'senate' ? 'senate' : 'house', bioguide = p.get('bioguide');
+      if (!name || !bioguide) return;
+      $('repSection').hidden = false;
+      $('repTitle').innerHTML = `<a href="/representative.html?bioguide=${encodeURIComponent(bioguide)}" style="color:inherit;text-decoration:none">${esc(name)}</a>`;
+
+      fetch(`/api/donors?name=${encodeURIComponent(name)}&chamber=${chamber}${p.get('state') ? `&state=${encodeURIComponent(p.get('state'))}` : ''}`)
+        .then(r => r.json()).then(d => {
+          if (!d.found) { $('repMoney').innerHTML = '<p class="muted">No FEC campaign finance record found.</p>'; return; }
+          let html = d.totals ? `<p class="muted" style="margin-bottom:10px">Raised ${money(d.totals.receipts)} this cycle; ${money(d.totals.individualContributions)} from individuals.</p>` : '';
+          if (d.byCommittee?.length) html += '<div class="col-title">Top PACs &amp; committees</div>' + bars(d.byCommittee.slice(0, 6).map(c => ({ label: c.label, value: c.total })), { gold: true });
+          if (d.byEmployer?.length) html += '<div class="col-title">Top donors by employer</div>' + bars(d.byEmployer.slice(0, 6).map(c => ({ label: c.label, value: c.total })));
+          html += `<p class="source"><a href="${esc(d.fecUrl)}" target="_blank" rel="noopener">Full record at FEC.gov →</a></p>`;
+          $('repMoney').innerHTML = html;
+        }).catch(() => { $('repMoney').innerHTML = '<p class="muted">Campaign finance data is unavailable right now.</p>'; });
+
+      fetch(`/api/congress?action=votes&bioguideId=${encodeURIComponent(bioguide)}&chamber=${chamber}&withPolicy=1`)
+        .then(r => r.json()).then(d => {
+          const votes = d.votes || [];
+          if (!votes.length) { $('repVotes').innerHTML = `<p class="muted">No recent roll-call votes available.${d.senateRollCallUrl ? ` <a href="${esc(d.senateRollCallUrl)}" target="_blank" rel="noopener">Senate roll calls →</a>` : ''}</p>`; return; }
+          $('repVotes').innerHTML = votes.map(v => `<div class="vote">
+            ${v.policyArea ? `<span class="tag">${esc(v.policyArea)}</span>` : ''}
+            ${v.billUrl ? `<a href="${esc(v.billUrl)}" target="_blank" rel="noopener">${esc(v.billTitle || v.legislation)}</a>` : esc(v.billTitle || v.question || v.legislation || 'Roll call vote')}
+            <br><span class="cast">${esc(v.castText || '—')}</span>${v.result ? ` <span class="muted">· ${esc(v.result)}</span>` : ''}${v.date ? ` <span class="muted">· ${esc(new Date(v.date).toLocaleDateString())}</span>` : ''}
+          </div>`).join('');
+        }).catch(() => { $('repVotes').innerHTML = '<p class="muted">Voting data is unavailable right now.</p>'; });
+    }
+
+    (function init() {
+      const p = new URLSearchParams(location.search);
+      const sel = $('stateSelect');
+      let initial = (p.get('state') || '').toUpperCase();
+      if (!STATES[initial]) { try { initial = localStorage.getItem('civitas_money_state') || 'TX'; } catch { initial = 'TX'; } }
+      if (!STATES[initial]) initial = 'TX';
+      sel.innerHTML = Object.entries(STATES).map(([c, n]) => `<option value="${c}"${c === initial ? ' selected' : ''}>${n}</option>`).join('');
+      sel.addEventListener('change', () => { try { localStorage.setItem('civitas_money_state', sel.value); } catch {} loadGeo(sel.value); });
+      loadRep(p);
+      loadAgencies();
+      loadGeo(initial);
+    })();
+  </script>
+</body>
+</html>

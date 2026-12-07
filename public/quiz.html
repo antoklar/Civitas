@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Values Quiz — Where Do You Actually Stand? | Civitas</title>
+  <meta name="description" content="A free, nonpartisan quiz that maps your views on five dimensions — economy, society, liberty, world, and local control — without party labels." />
+  <link rel="canonical" href="https://www.civitasus.com/quiz.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Values Quiz | Civitas" />
+  <meta property="og:description" content="20 statements. Five dimensions. No party labels. See where you actually stand." />
+  <meta property="og:url" content="https://www.civitasus.com/quiz.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #0f1923; --paper: #f4f1eb; --cream: #faf8f3;
+      --accent: #b5371f; --accent-light: #f5ece9; --gold: #c9973a;
+      --muted: #6e6860; --border: #ddd8ce; --card: #ffffff;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .app { max-width: 760px; margin: 0 auto; padding: 0 24px 100px; }
+    .topbar { padding: 24px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between; }
+    .back-btn { color: var(--accent); font-size: 0.75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; }
+    .back-btn:hover { color: var(--ink); }
+    .topbar-brand { font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--muted); }
+    .eyebrow { font-size: 0.68rem; letter-spacing: 3.5px; text-transform: uppercase; font-weight: 600; color: var(--accent); margin-bottom: 12px; }
+    h1 { font-family: 'DM Serif Display', serif; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; margin-bottom: 16px; }
+    h1 em { color: var(--accent); }
+    .lede { font-size: 1.05rem; line-height: 1.7; color: var(--muted); font-weight: 300; margin-bottom: 28px; }
+    .btn { display: inline-block; background: var(--ink); color: var(--paper); border: none; font: inherit; font-weight: 600; font-size: 0.85rem; letter-spacing: 1px; padding: 14px 26px; border-radius: 2px; cursor: pointer; text-decoration: none; transition: background 0.15s; }
+    .btn:hover { background: var(--accent); }
+    .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+    .btn.ghost:hover { background: var(--ink); color: var(--paper); }
+    .btn:disabled { opacity: 0.35; cursor: default; background: var(--ink); }
+    .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 40px 0 0; }
+    .principle { background: var(--card); border: 1px solid var(--border); padding: 18px; border-radius: 2px; }
+    .principle h3 { font-size: 0.9rem; margin-bottom: 6px; }
+    .principle p { font-size: 0.82rem; color: var(--muted); line-height: 1.55; }
+
+    /* Question view */
+    .progress { height: 3px; background: var(--border); margin-bottom: 10px; }
+    .progress-bar { height: 100%; background: var(--accent); width: 0; transition: width 0.25s; }
+    .progress-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; margin-bottom: 36px; display: flex; justify-content: space-between; }
+    .statement { font-family: 'DM Serif Display', serif; font-size: clamp(1.4rem, 3.4vw, 1.9rem); line-height: 1.25; margin-bottom: 32px; min-height: 3.8em; }
+    .scale { display: grid; gap: 8px; margin-bottom: 18px; }
+    .choice { text-align: left; background: var(--card); border: 1px solid var(--border); padding: 14px 18px; font: inherit; font-size: 0.95rem; border-radius: 2px; cursor: pointer; transition: border-color 0.12s, background 0.12s; color: var(--ink); }
+    .choice:hover { border-color: var(--ink); }
+    .choice.selected { border-color: var(--accent); background: var(--accent-light); font-weight: 600; }
+    .choice.skip { background: transparent; color: var(--muted); font-size: 0.85rem; }
+    .q-nav { display: flex; justify-content: space-between; margin-top: 24px; }
+
+    /* Results */
+    .axis { background: var(--card); border: 1px solid var(--border); padding: 22px 22px 18px; margin-bottom: 14px; border-radius: 2px; }
+    .axis-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .axis-name { font-size: 0.68rem; letter-spacing: 3px; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+    .axis-verdict { font-family: 'DM Serif Display', serif; font-size: 1.2rem; }
+    .track { position: relative; height: 8px; background: linear-gradient(90deg, #e9e3d8, #f7f4ee 50%, #e9e3d8); border-radius: 4px; margin: 0 6px; }
+    .track::after { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--border); }
+    .marker { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent); border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--accent); }
+    .poles { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+    .axis-note { font-size: 0.85rem; color: var(--ink); line-height: 1.6; margin-top: 12px; font-weight: 300; }
+    .axis-answered { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+    .mirror { border-left: 3px solid var(--gold); padding: 14px 18px; background: var(--cream); margin: 28px 0; font-size: 0.92rem; line-height: 1.7; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .toast { font-size: 0.8rem; color: var(--accent); margin-top: 10px; min-height: 1.2em; }
+    .fineprint { font-size: 0.78rem; color: var(--muted); line-height: 1.6; margin-top: 36px; }
+    footer { margin-top: 60px; padding-top: 20px; border-top: 1.5px solid var(--ink); font-size: 0.75rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .save-note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .save-note a { color: var(--accent); font-weight: 600; text-decoration: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <a href="/" class="back-btn">&#8592; Civitas</a>
+      <span class="topbar-brand">Values Quiz</span>
+    </div>
+
+    <!-- Intro -->
+    <section id="intro">
+      <div class="eyebrow">Values Quiz</div>
+      <h1>Where do you <em>actually</em> stand?</h1>
+      <p class="lede">Twenty statements about how government should work. No party names, no candidates, no trick questions. At the end you'll see where you land on five dimensions, not which team you're "supposed" to be on.</p>
+      <button class="btn" id="startBtn" type="button">Start the quiz</button>
+      <div class="principles">
+        <div class="principle"><h3>No labels</h3><p>Results describe positions, never parties. Most people don't fit neatly into either one.</p></div>
+        <div class="principle"><h3>Both directions</h3><p>Every dimension has statements that point each way, so agreeing with everything doesn't skew you.</p></div>
+        <div class="principle"><h3>Private</h3><p>Answers stay in your browser. Nothing is sent anywhere unless you choose to share your result link.</p></div>
+      </div>
+    </section>
+
+    <!-- Questions -->
+    <section id="quiz" hidden>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-label"><span id="progressText"></span><span id="axisText"></span></div>
+      <p class="statement" id="statement"></p>
+      <div class="scale" id="scale" role="radiogroup" aria-labelledby="statement"></div>
+      <div class="q-nav">
+        <button class="btn ghost" id="backBtn" type="button">Back</button>
+        <button class="btn" id="nextBtn" type="button" disabled>Next</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results" hidden>
+      <div class="eyebrow" id="resultsEyebrow">Your results</div>
+      <h1>Your civic <em>mirror</em></h1>
+      <p class="lede">Each bar shows where your answers landed between two values that both have serious defenders. The middle isn't "right," and neither are the ends.</p>
+      <div id="axes"></div>
+      <div class="mirror" id="mirror"></div>
+      <div class="actions">
+        <a class="btn" href="/ballot.html">See real bills on these issues</a>
+        <a class="btn ghost" href="/">Find your representatives</a>
+        <button class="btn ghost" id="shareBtn" type="button">Copy result link</button>
+        <button class="btn ghost" id="retakeBtn" type="button">Retake</button>
+      </div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+      <p class="save-note" id="saveNote" hidden></p>
+      <p class="fineprint">How scoring works: each answer counts from −2 (strongly disagree) to +2 (strongly agree), flipped for statements that point the other way, then averaged per dimension. "No opinion" answers are left out. This is a reflection tool, not a scientific instrument.</p>
+    </section>
+
+    <footer><a href="/">Civitas</a> · <a href="/members">All members of Congress</a> · <a href="/about.html">About</a></footer>
+  </div>
+
+  <script>
+    // ── Content ────────────────────────────────────────────────────────────
+    // Each axis runs from poleA (score −1) to poleB (score +1). Every axis has
+    // two statements in each direction (dir +1 = agreeing moves toward poleB)
+    // so acquiescence bias cancels out.
+    const AXES = {
+      economy: { name: 'Economy',        poleA: 'Free markets',        poleB: 'Active government',
+                 noteA: 'You tend to trust markets, competition and lower taxes to deliver prosperity, and are wary of government running things.',
+                 noteB: 'You tend to want government to guarantee basics and correct for what markets leave out, even at a higher cost.',
+                 noteMid: 'You mix market and government solutions depending on the problem.' },
+      social:  { name: 'Society',        poleA: 'Tradition',           poleB: 'Change',
+                 noteA: 'You give established norms and institutions the benefit of the doubt and want change to prove itself first.',
+                 noteB: 'You see updating norms and laws as how society improves, and are comfortable with change moving fast.',
+                 noteMid: 'You value continuity but accept change once it is clearly needed.' },
+      liberty: { name: 'Liberty',        poleA: 'Individual freedom',  poleB: 'Collective security',
+                 noteA: 'You put a high bar on government limiting personal choices or privacy, even for safety.',
+                 noteB: 'You are willing to accept limits on individual choices or privacy when it protects the wider public.',
+                 noteMid: 'You weigh freedom and safety case by case.' },
+      world:   { name: 'World',          poleA: 'National focus',      poleB: 'Global engagement',
+                 noteA: 'You want America to put domestic priorities first and be cautious about commitments abroad.',
+                 noteB: 'You see U.S. leadership, alliances and engagement abroad as serving American interests.',
+                 noteMid: 'You support engagement abroad selectively.' },
+      power:   { name: 'Who decides',    poleA: 'Local control',       poleB: 'National standards',
+                 noteA: 'You want decisions made as close to home as possible, even if that means states and cities differ a lot.',
+                 noteB: 'You want the same rules and protections everywhere, even if that means less local say.',
+                 noteMid: 'You split authority depending on the issue.' },
+    };
+
+    const QUESTIONS = [
+      { axis: 'economy', dir: +1, text: 'Government should guarantee health coverage for everyone, even if taxes go up.' },
+      { axis: 'social',  dir: -1, text: 'Long-standing traditions and institutions deserve the benefit of the doubt before we change them.' },
+      { axis: 'liberty', dir: +1, text: 'Police and intelligence agencies need broad tools to keep us safe, even if some privacy is lost.' },
+      { axis: 'world',   dir: +1, text: 'The U.S. should take a leading role in solving global problems like wars and pandemics.' },
+      { axis: 'power',   dir: -1, text: 'Most decisions about schools, policing and land use are best made by cities and counties.' },
+      { axis: 'economy', dir: -1, text: 'Private businesses usually do a better job than government of providing the services people need.' },
+      { axis: 'social',  dir: +1, text: 'Society generally gets better when it updates its norms to reflect new generations.' },
+      { axis: 'liberty', dir: -1, text: 'Adults should be free to make risky choices about their own lives, as long as they don’t harm others.' },
+      { axis: 'world',   dir: -1, text: 'Trade policy should protect American jobs first, even if that makes some things cost more.' },
+      { axis: 'power',   dir: +1, text: 'Basic rights and protections should be the same in every state.' },
+      { axis: 'economy', dir: +1, text: 'The minimum wage should be high enough for a full-time worker to support a family.' },
+      { axis: 'social',  dir: -1, text: 'Schools should focus on core academics and leave questions of values to families.' },
+      { axis: 'liberty', dir: +1, text: 'During a serious outbreak, public health officials should be able to require measures like closures or vaccinations.' },
+      { axis: 'world',   dir: +1, text: 'Military alliances like NATO make America safer.' },
+      { axis: 'power',   dir: -1, text: 'States should be free to set their own policies, even when they differ sharply from one another.' },
+      { axis: 'economy', dir: -1, text: 'Lower taxes and fewer regulations are the best way to grow the economy for everyone.' },
+      { axis: 'social',  dir: +1, text: 'Laws should change quickly when they no longer reflect how most people live.' },
+      { axis: 'liberty', dir: -1, text: 'Government should need a warrant to monitor citizens’ communications, even if that slows investigations.' },
+      { axis: 'world',   dir: -1, text: 'Money spent on foreign aid would do more good if it were spent at home.' },
+      { axis: 'power',   dir: +1, text: 'Some problems, like interstate pollution or commerce, can only be handled well at the national level.' },
+    ];
+
+    const CHOICES = [
+      { value: 2,    label: 'Strongly agree' },
+      { value: 1,    label: 'Agree' },
+      { value: 0,    label: 'Neutral' },
+      { value: -1,   label: 'Disagree' },
+      { value: -2,   label: 'Strongly disagree' },
+      { value: null, label: 'No opinion / skip', skip: true },
+    ];
+    // String sentinel (not undefined) so it survives JSON round-trips in storage;
+    // JSON.stringify turns undefined array slots into null, which means "skip".
+    const UNANSWERED = 'u';
+
+    // ── Scoring (pure) ─────────────────────────────────────────────────────
+    function score(answers) {
+      const out = {};
+      for (const key of Object.keys(AXES)) out[key] = { sum: 0, n: 0 };
+      QUESTIONS.forEach((q, i) => {
+        const a = answers[i];
+        if (a === null || a === UNANSWERED) return;
+        out[q.axis].sum += a * q.dir;
+        out[q.axis].n += 1;
+      });
+      const result = {};
+      for (const [key, { sum, n }] of Object.entries(out)) {
+        result[key] = { value: n ? sum / (2 * n) : null, answered: n };
+      }
+      return result;
+    }
+
+    function verdict(axis, v) {
+      if (v === null) return { text: 'Not enough answers', note: 'You skipped every statement on this dimension.' };
+      const a = Math.abs(v);
+      if (a < 0.2) return { text: 'Balanced', note: axis.noteMid };
+      const pole = v < 0 ? axis.poleA : axis.poleB;
+      const note = v < 0 ? axis.noteA : axis.noteB;
+      return { text: `${a >= 0.6 ? 'Strongly toward' : 'Leans toward'} ${pole.toLowerCase()}`, note };
+    }
+
+    // Result links carry only the five rounded scores, never the answers.
+    function encodeResult(res) {
+      return Object.keys(AXES).map(k => res[k].value === null ? 'x' : Math.round(res[k].value * 100)).join('.');
+    }
+    function decodeResult(str) {
+      const parts = String(str || '').split('.');
+      const keys = Object.keys(AXES);
+      if (parts.length !== keys.length) return null;
+      const res = {};
+      for (let i = 0; i < keys.length; i++) {
+        if (parts[i] === 'x') { res[keys[i]] = { value: null, answered: 0 }; continue; }
+        const n = Number(parts[i]);
+        if (!Number.isFinite(n) || n < -100 || n > 100) return null;
+        res[keys[i]] = { value: n / 100, answered: null };
+      }
+      return res;
+    }
+
+    // ── Storage (best effort; can throw in some contexts) ──────────────────
+    const STORE_KEY = 'civitas_values_quiz_v1';
+    function save(state) { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
+    function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; } }
+    function clear() { try { localStorage.removeItem(STORE_KEY); } catch {} }
+
+    // ── UI ─────────────────────────────────────────────────────────────────
+    const $ = id => document.getElementById(id);
+    let answers = new Array(QUESTIONS.length).fill(UNANSWERED);
+    let idx = 0;
+
+    function show(section) {
+      for (const s of ['intro', 'quiz', 'results']) $(s).hidden = s !== section;
+      window.scrollTo(0, 0);
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[idx];
+      $('progressBar').style.width = `${(idx / QUESTIONS.length) * 100}%`;
+      $('progressText').textContent = `Statement ${idx + 1} of ${QUESTIONS.length}`;
+      $('axisText').textContent = AXES[q.axis].name;
+      $('statement').textContent = q.text;
+      const scale = $('scale');
+      scale.innerHTML = '';
+      CHOICES.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice' + (c.skip ? ' skip' : '') + (answers[idx] === c.value ? ' selected' : '');
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', answers[idx] === c.value ? 'true' : 'false');
+        b.textContent = c.label;
+        b.addEventListener('click', () => {
+          answers[idx] = c.value;
+          save({ answers, idx });
+          // Small delay so the selection registers visually before advancing.
+          renderQuestion();
+          setTimeout(next, 180);
+        });
+        scale.appendChild(b);
+      });
+      $('backBtn').style.visibility = idx === 0 ? 'hidden' : 'visible';
+      $('nextBtn').disabled = answers[idx] === UNANSWERED;
+      $('nextBtn').textContent = idx === QUESTIONS.length - 1 ? 'See results' : 'Next';
+    }
+
+    function next() {
+      if (answers[idx] === UNANSWERED) return;
+      if (idx < QUESTIONS.length - 1) { idx++; save({ answers, idx }); renderQuestion(); }
+      else finish();
+    }
+
+    function finish() {
+      const res = score(answers);
+      save({ answers, idx, done: true });
+      history.replaceState(null, '', `?r=${encodeResult(res)}`);
+      renderResults(res, false);
+      saveToAccount(res);
+    }
+
+    // ── Account save (optional) ────────────────────────────────────────────
+    // Signed-in users get their five scores (not answers) saved so the
+    // dashboard can show them next to their reps' votes. Signed-out users are
+    // offered a sign-in link; nothing is sent anywhere for them.
+    const SUPABASE_URL = 'https://mhcupdxtgvhmxnddshhd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+    let sb = null;
+    try { sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null; } catch { sb = null; }
+
+    async function saveToAccount(res) {
+      const note = $('saveNote');
+      if (!sb) return;
+      let session = null;
+      try { ({ data: { session } } = await sb.auth.getSession()); } catch {}
+      if (!session) {
+        note.innerHTML = '<a href="/auth.html">Sign in</a> to save this result and see it next to your representatives\' votes on your dashboard.';
+        note.hidden = false;
+        return;
+      }
+      const scores = {};
+      for (const k of Object.keys(AXES)) scores[k] = res[k].value === null ? null : Math.round(res[k].value * 100) / 100;
+      const { error } = await sb.from('quiz_results').upsert({
+        user_id: session.user.id, scores, quiz_version: 1, updated_at: new Date().toISOString(),
+      });
+      note.innerHTML = error
+        ? 'Couldn\'t save to your account right now. Your result is still saved in this browser.'
+        : 'Saved. <a href="/dashboard.html#values">See it next to your representatives\' votes →</a>';
+      note.hidden = false;
+    }
+
+    function renderResults(res, shared) {
+      $('resultsEyebrow').textContent = shared ? 'A shared result' : 'Your results';
+      $('axes').innerHTML = Object.entries(AXES).map(([key, axis]) => {
+        const r = res[key];
+        const v = verdict(axis, r.value);
+        const pct = r.value === null ? 50 : 50 + r.value * 50;
+        return `<div class="axis">
+          <div class="axis-head"><span class="axis-name">${axis.name}</span><span class="axis-verdict">${v.text}</span></div>
+          <div class="track" role="img" aria-label="${axis.name}: ${v.text}">${r.value === null ? '' : `<span class="marker" style="left:${pct}%"></span>`}</div>
+          <div class="poles"><span>${axis.poleA}</span><span>${axis.poleB}</span></div>
+          <p class="axis-note">${v.note}</p>
+          ${r.answered != null ? `<p class="axis-answered">${r.answered} of 4 statements answered</p>` : ''}
+        </div>`;
+      }).join('');
+
+      const scored = Object.entries(res).filter(([, r]) => r.value !== null);
+      const strongest = scored.sort((a, b) => Math.abs(b[1].value) - Math.abs(a[1].value))[0];
+      const balanced = scored.filter(([, r]) => Math.abs(r.value) < 0.2).map(([k]) => AXES[k].name);
+      let mirror = '';
+      if (strongest && Math.abs(strongest[1].value) >= 0.2) {
+        mirror += `Your clearest conviction is on <strong>${AXES[strongest[0]].name.toLowerCase()}</strong>. `;
+      }
+      if (balanced.length) {
+        mirror += `You're near the middle on ${balanced.map(n => `<strong>${n.toLowerCase()}</strong>`).join(', ')}, where you probably agree with people on both sides more than either side admits. `;
+      }
+      mirror += 'Neither party lines up with any one set of these answers. Compare them with how your own representatives actually vote, not how they campaign.';
+      $('mirror').innerHTML = mirror;
+      show('results');
+    }
+
+    $('startBtn').addEventListener('click', () => {
+      const saved = load();
+      if (saved && !saved.done && Array.isArray(saved.answers) && saved.answers.length === QUESTIONS.length) {
+        answers = saved.answers.slice();
+        idx = Math.min(saved.idx || 0, QUESTIONS.length - 1);
+      } else {
+        answers = new Array(QUESTIONS.length).fill(UNANSWERED);
+        idx = 0;
+      }
+      show('quiz');
+      renderQuestion();
+    });
+    $('nextBtn').addEventListener('click', next);
+    $('backBtn').addEventListener('click', () => { if (idx > 0) { idx--; renderQuestion(); } });
+    $('retakeBtn').addEventListener('click', () => {
+      clear();
+      history.replaceState(null, '', location.pathname);
+      answers = new Array(QUESTIONS.length).fill(UNANSWERED);
+      idx = 0;
+      show('quiz');
+      renderQuestion();
+    });
+    $('shareBtn').addEventListener('click', async () => {
+      const url = location.href;
+      try { await navigator.clipboard.writeText(url); $('toast').textContent = 'Link copied. It shares your five scores, not your answers.'; }
+      catch { $('toast').textContent = url; }
+    });
+
+    // Keyboard: 1–5 pick an answer, 0 skips, arrows navigate.
+    document.addEventListener('keydown', e => {
+      if ($('quiz').hidden) return;
+      const map = { '1': 2, '2': 1, '3': 0, '4': -1, '5': -2, '0': null };
+      if (e.key in map) { answers[idx] = map[e.key]; save({ answers, idx }); renderQuestion(); setTimeout(next, 180); }
+      else if (e.key === 'ArrowRight') next();
+      else if (e.key === 'ArrowLeft' && idx > 0) { idx--; renderQuestion(); }
+    });
+
+    // Boot: a ?r= link shows that result; otherwise show the intro.
+    (function boot() {
+      const r = new URLSearchParams(location.search).get('r');
+      const decoded = r ? decodeResult(r) : null;
+      if (decoded) {
+        const saved = load();
+        const own = saved?.done && encodeResult(score(saved.answers)) === r;
+        renderResults(decoded, !own);
+        return;
+      }
+      const saved = load();
+      if (saved && !saved.done && saved.answers?.some(a => a !== UNANSWERED)) {
+        $('startBtn').textContent = 'Continue where you left off';
+      }
+    })();
+
+    // Exposed for tests.
+    window.__quiz = { score, verdict, encodeResult, decodeResult, AXES, QUESTIONS };
+  </script>
+</body>
+</html>
