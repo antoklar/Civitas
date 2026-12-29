@@ -26,6 +26,7 @@ async function main() {
     { loc: `${SITE}/`, changefreq: 'weekly', priority: '1.0' },
     { loc: `${SITE}/members`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${SITE}/quiz.html`, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${SITE}/money.html`, changefreq: 'monthly', priority: '0.7' },
     { loc: `${SITE}/about.html`, changefreq: 'monthly', priority: '0.5' },
   ];
 
