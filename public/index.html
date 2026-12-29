@@ -405,10 +405,18 @@
           ${card('scMeetings', '🗓️', 'Upcoming local meetings', places[0] ? `/calendar.html?place=${encodeURIComponent(places[0] + ', ' + (st || 'TX'))}` : '/calendar.html', 'Open the calendar')}
           ${card('scBills', '📜', 'Moving in Congress now', '/ballot.html', 'Decode the bills')}
           ${card('scCourts', '⚖️', 'Before the Supreme Court', '/courts.html', 'See the cases')}
+          ${card('scTrend', '📈', `${escapeHtml(st || 'State')} spending over the years`, `/spending.html${st ? `?state=${st}` : ''}`, 'See the charts')}
 
         </div>`;
       const fill = (id, html) => { if (seq !== showcaseSeq) return; const el = document.querySelector(`#${id} .sc-body`); if (el) el.innerHTML = html; };
       const fail = id => fill(id, '<span class="sc-muted">Tap to explore.</span>');
+
+      fetch('/data/state-finance.json').then(r => r.json()).then(f => {
+        const g = f.states[st] && f.states[st].general;
+        if (!g) return fill('scTrend', '<span class="sc-muted">Education, welfare, highways, prisons and homelessness, charted since 1992.</span>');
+        const i0 = g.findIndex(v => v != null), i1 = g.length - 1 - [...g].reverse().findIndex(v => v != null);
+        fill('scTrend', `<strong class="sc-big">${(g[i1] / g[i0]).toFixed(1)}×</strong> growth in state spending, ${f.years[i0]}–${f.years[i1]}. See where it went.`);
+      }).catch(() => fail('scTrend'));
 
       if (st) fetch(`/api/money?op=geography&state=${st}`).then(r => r.json()).then(d => {
         if (!d.state) return fail('scMoney');
