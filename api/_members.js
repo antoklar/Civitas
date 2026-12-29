@@ -112,6 +112,7 @@ function renderPage(states) {
   <meta property="og:url" content="${SITE}/members">
   <meta property="og:image" content="${SITE}/icons/icon-512.png">
   <link rel="manifest" href="/manifest.json" />
+  <script src="/nav.js" defer></script>
   <meta name="theme-color" content="#b5371f" />
   <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
