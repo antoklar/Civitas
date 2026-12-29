@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Community Issues — Report and Track Local Problems | Civitas</title>
+  <meta name="description" content="Report potholes, broken streetlights, flooding and other local problems with a photo and a map pin. Upvote what matters to you and follow progress." />
+  <link rel="canonical" href="https://www.civitasus.com/issues.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Community Issues | Civitas" />
+  <meta property="og:description" content="Report local problems, upvote what matters, and follow progress." />
+  <meta property="og:url" content="https://www.civitasus.com/issues.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; --green:#2f6f4f; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:1100px; margin:0 auto; padding:0 24px 80px; }
+    .topbar { padding:24px 0 20px; border-bottom:1px solid var(--border); margin-bottom:28px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .topbar a { color:var(--accent); font-size:.75rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; text-decoration:none; }
+    .points { font-size:.8rem; color:var(--muted); }
+    .points a { text-transform:none; letter-spacing:0; font-size:.8rem; }
+    .points strong { color:var(--ink); font-family:'DM Serif Display',serif; font-size:1.05rem; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.8rem,4vw,2.6rem); line-height:1.1; margin-bottom:8px; }
+    .lede { color:var(--muted); font-weight:300; line-height:1.6; margin-bottom:22px; max-width:640px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+    .btn { background:var(--ink); color:var(--paper); border:none; font:inherit; font-weight:600; font-size:.82rem; letter-spacing:.5px; padding:10px 18px; border-radius:2px; cursor:pointer; text-decoration:none; display:inline-block; }
+    .btn:hover { background:var(--accent); }
+    .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--border); }
+    .btn.ghost:hover { border-color:var(--ink); }
+    .btn:disabled { opacity:.5; cursor:default; }
+    select, input[type=text], textarea { font:inherit; font-size:.9rem; padding:9px 11px; border:1px solid var(--border); border-radius:2px; background:var(--card); color:var(--ink); }
+    .layout { display:grid; grid-template-columns:1.4fr 1fr; gap:20px; align-items:start; }
+    @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+    #map { height:560px; border:1px solid var(--border); border-radius:2px; background:#e8e3d8; }
+    @media (max-width:860px) { #map { height:380px; } }
+    .map-hint { position:relative; }
+    .picking #map { cursor:crosshair; outline:3px solid var(--accent); }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:2px; max-height:560px; overflow:auto; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--card); z-index:1; }
+    .tabs button { background:none; border:none; font:inherit; font-size:.78rem; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); cursor:pointer; padding:4px 6px; }
+    .tabs button.active { color:var(--accent); border-bottom:2px solid var(--accent); }
+    .issue { display:flex; gap:12px; padding:12px 14px; border-bottom:1px solid var(--border); cursor:pointer; }
+    .issue:hover, .issue.active { background:var(--cream); }
+    .vote-btn { flex:0 0 46px; display:flex; flex-direction:column; align-items:center; border:1px solid var(--border); border-radius:2px; background:var(--card); font:inherit; cursor:pointer; padding:4px 0; color:var(--ink); }
+    .vote-btn .n { font-weight:600; font-size:.95rem; }
+    .vote-btn .arrow { font-size:.7rem; color:var(--muted); }
+    .vote-btn.voted { border-color:var(--accent); background:var(--accent-light); }
+    .vote-btn.voted .arrow { color:var(--accent); }
+    .vote-btn:disabled { cursor:default; opacity:.6; }
+    .issue-title { font-weight:600; font-size:.92rem; line-height:1.35; }
+    .issue-meta { font-size:.75rem; color:var(--muted); margin-top:3px; }
+    .chip { display:inline-block; font-size:.65rem; letter-spacing:.5px; text-transform:uppercase; font-weight:600; padding:2px 6px; border-radius:2px; margin-right:6px; }
+    .st-open { background:#f1ece2; color:var(--muted); }
+    .st-acknowledged { background:#fbf1dc; color:#8a6516; }
+    .st-in_progress { background:#e4eef8; color:#2a5585; }
+    .st-resolved { background:#e2f1e8; color:var(--green); }
+    .st-closed { background:#eee; color:#777; }
+    .detail { padding:16px; }
+    .detail img { width:100%; border-radius:2px; margin:10px 0; }
+    .detail h2 { font-family:'DM Serif Display',serif; font-size:1.35rem; line-height:1.2; }
+    .detail p { font-size:.9rem; line-height:1.6; margin-top:8px; white-space:pre-wrap; }
+    .history { margin-top:14px; border-top:1px dashed var(--border); padding-top:10px; }
+    .history div { font-size:.8rem; padding:4px 0; color:var(--muted); }
+    .empty { padding:24px 16px; color:var(--muted); font-size:.9rem; line-height:1.6; }
+    form.report { padding:16px; display:grid; gap:10px; }
+    form.report label { font-size:.72rem; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; color:var(--muted); }
+    .msg { font-size:.82rem; color:var(--accent); min-height:1.2em; }
+    .pin-status { font-size:.82rem; color:var(--muted); }
+    .pin-status.ok { color:var(--green); }
+    footer { margin-top:50px; padding-top:18px; border-top:1.5px solid var(--ink); font-size:.75rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="topbar">
+      <a href="/">&#8592; Civitas</a>
+      <span class="points" id="points"></span>
+    </div>
+
+    <h1>Community Issues</h1>
+    <p class="lede">See what neighbors have reported, upvote what matters to you, and report problems with a photo and a pin. Cities can follow up and post status updates as they work on them.</p>
+
+    <div class="toolbar">
+      <button class="btn" id="reportBtn" type="button">+ Report an issue</button>
+      <button class="btn ghost" id="locateBtn" type="button">Near me</button>
+      <select id="catFilter" aria-label="Filter by category">
+        <option value="">All categories</option>
+      </select>
+      <select id="statusFilter" aria-label="Filter by status">
+        <option value="">Any status</option>
+        <option value="open">Open</option>
+        <option value="acknowledged">Acknowledged</option>
+        <option value="in_progress">In progress</option>
+        <option value="resolved">Resolved</option>
+      </select>
+    </div>
+
+    <div class="layout">
+      <div class="map-hint"><div id="map" role="application" aria-label="Map of reported issues"></div></div>
+      <div class="panel" id="panel">
+        <div class="panel-head">
+          <div class="tabs" id="sortTabs">
+            <button type="button" class="active" data-sort="top">Top</button>
+            <button type="button" data-sort="new">New</button>
+          </div>
+          <span class="issue-meta" id="count"></span>
+        </div>
+        <div id="panelBody"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <footer><a href="/">Civitas</a> · <a href="/money.html">Follow the Money</a> · <a href="/quiz.html">Values Quiz</a> · <a href="/about.html">About</a> · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://mhcupdxtgvhmxnddshhd.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const BUCKET = 'issue-photos';
+    const DEFAULT_CENTER = [30.5083, -97.6789]; // Round Rock, TX
+    const CATEGORIES = { roads:'Roads & potholes', lighting:'Streetlights', water:'Water & drainage', trash:'Trash & litter', parks:'Parks', safety:'Public safety', traffic:'Traffic & signals', accessibility:'Accessibility', other:'Other' };
+    const STATUS = { open:'Open', acknowledged:'Acknowledged', in_progress:'In progress', resolved:'Resolved', closed:'Closed' };
+
+    const $ = id => document.getElementById(id);
+    const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const ago = d => { const s = (Date.now() - new Date(d)) / 1000; if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`; if (s < 86400) return `${Math.round(s / 3600)}h ago`; return `${Math.round(s / 86400)}d ago`; };
+    const photoUrl = path => path ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
+
+    let user = null, issues = [], myVotes = new Set(), sort = 'top', selectedId = null;
+    let pickMode = false, pickedLatLng = null, pickMarker = null;
+
+    $('catFilter').insertAdjacentHTML('beforeend', Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''));
+
+    // ── Map ───────────────────────────────────────────────────────────────
+    const params = new URLSearchParams(location.search);
+    const startLat = parseFloat(params.get('lat')), startLng = parseFloat(params.get('lng'));
+    const map = L.map('map').setView(Number.isFinite(startLat) && Number.isFinite(startLng) ? [startLat, startLng] : DEFAULT_CENTER, 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
+    const markers = L.layerGroup().addTo(map);
+    const STATUS_COLOR = { open:'#b5371f', acknowledged:'#c9973a', in_progress:'#2a5585', resolved:'#2f6f4f', closed:'#888' };
+
+    function drawMarkers() {
+      markers.clearLayers();
+      for (const it of issues) {
+        const m = L.circleMarker([it.lat, it.lng], {
+          radius: Math.min(6 + it.upvote_count, 16), color: '#fff', weight: 2,
+          fillColor: STATUS_COLOR[it.status] || '#b5371f', fillOpacity: it.id === selectedId ? 1 : 0.85,
+        });
+        m.on('click', () => select(it.id));
+        m.bindTooltip(esc(it.title));
+        markers.addLayer(m);
+      }
+    }
+
+    let reloadTimer = null;
+    map.on('moveend', () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 250); });
+
+    map.on('click', e => {
+      if (!pickMode) return;
+      setPin(e.latlng);
+    });
+
+    function setPin(latlng) {
+      pickedLatLng = latlng;
+      if (pickMarker) pickMarker.setLatLng(latlng); else pickMarker = L.marker(latlng, { draggable: true }).addTo(map).on('dragend', ev => { pickedLatLng = ev.target.getLatLng(); });
+      const s = $('pinStatus');
+      if (s) { s.textContent = `Pin set at ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}. Drag it to adjust.`; s.classList.add('ok'); }
+    }
+
+    $('locateBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(p => {
+        const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+        map.setView(ll, 16);
+        if (pickMode) setPin(ll);
+      }, () => { $('locateBtn').textContent = 'Location unavailable'; });
+    });
+
+    // ── Data ──────────────────────────────────────────────────────────────
+    async function load() {
+      const b = map.getBounds();
+      let q = sb.from('issues')
+        .select('id,user_id,title,description,category,lat,lng,place_label,photo_path,status,upvote_count,created_at')
+        .gte('lat', b.getSouth()).lte('lat', b.getNorth())
+        .gte('lng', b.getWest()).lte('lng', b.getEast())
+        .limit(200);
+      if ($('catFilter').value) q = q.eq('category', $('catFilter').value);
+      if ($('statusFilter').value) q = q.eq('status', $('statusFilter').value);
+      q = sort === 'top' ? q.order('upvote_count', { ascending: false }).order('created_at', { ascending: false }) : q.order('created_at', { ascending: false });
+      const { data, error } = await q;
+      if (error) {
+        if (!pickMode) $('panelBody').innerHTML = '<div class="empty">Couldn\'t load issues right now. Try again in a minute.</div>';
+        return;
+      }
+      issues = data || [];
+      if (user && issues.length) {
+        const { data: v } = await sb.from('issue_votes').select('issue_id').eq('user_id', user.id).in('issue_id', issues.map(i => i.id));
+        myVotes = new Set((v || []).map(x => x.issue_id));
+      }
+      drawMarkers();
+      if (!pickMode && !selectedId) renderList();
+      $('count').textContent = `${issues.length}${issues.length === 200 ? '+' : ''} in view`;
+    }
+
+    function voteButton(it) {
+      const own = user && it.user_id === user.id;
+      return `<button class="vote-btn${myVotes.has(it.id) ? ' voted' : ''}" type="button" data-vote="${it.id}" ${own ? 'disabled title="Your report"' : ''} aria-label="Upvote">
+        <span class="arrow">▲</span><span class="n">${it.upvote_count}</span></button>`;
+    }
+
+    function renderList() {
+      selectedId = null;
+      if (!issues.length) {
+        $('panelBody').innerHTML = `<div class="empty">No reports in this area yet. Zoom out, move the map, or be the first to report something.</div>`;
+        return;
+      }
+      $('panelBody').innerHTML = issues.map(it => `<div class="issue" data-id="${it.id}">
+        ${voteButton(it)}
+        <div>
+          <div class="issue-title">${esc(it.title)}</div>
+          <div class="issue-meta"><span class="chip st-${it.status}">${STATUS[it.status]}</span>${esc(CATEGORIES[it.category] || it.category)} · ${ago(it.created_at)}${it.photo_path ? ' · 📷' : ''}</div>
+        </div>
+      </div>`).join('');
+    }
+
+    async function select(id) {
+      const it = issues.find(i => i.id === id);
+      if (!it) return;
+      if (pickMode) return;
+      selectedId = id;
+      drawMarkers();
+      const own = user && it.user_id === user.id;
+      $('panelBody').innerHTML = `<div class="detail">
+        <button class="btn ghost" type="button" id="backToList">← All issues</button>
+        <div style="display:flex;gap:12px;margin-top:14px;align-items:flex-start">${voteButton(it)}<div>
+          <h2>${esc(it.title)}</h2>
+          <div class="issue-meta"><span class="chip st-${it.status}">${STATUS[it.status]}</span>${esc(CATEGORIES[it.category] || it.category)} · reported ${ago(it.created_at)}${it.place_label ? ` · ${esc(it.place_label)}` : ''}</div>
+        </div></div>
+        ${it.photo_path ? `<img src="${esc(photoUrl(it.photo_path))}" alt="Photo of the reported issue" loading="lazy">` : ''}
+        ${it.description ? `<p>${esc(it.description)}</p>` : ''}
+        <div class="history" id="history"><div>Loading updates…</div></div>
+        ${own ? '<button class="btn ghost" type="button" id="deleteIssue" style="margin-top:14px">Delete my report</button>' : ''}
+      </div>`;
+      $('backToList').addEventListener('click', () => { selectedId = null; drawMarkers(); renderList(); });
+      if (own) $('deleteIssue').addEventListener('click', () => deleteIssue(it));
+      const { data: hist } = await sb.from('issue_updates').select('status,note,author_label,created_at').eq('issue_id', id).order('created_at');
+      if (selectedId !== id) return;
+      $('history').innerHTML = (hist && hist.length)
+        ? hist.map(h => `<div><span class="chip st-${h.status}">${STATUS[h.status]}</span><strong>${esc(h.author_label)}</strong> · ${ago(h.created_at)}${h.note ? `<br>${esc(h.note)}` : ''}</div>`).join('')
+        : '<div>No official updates yet. Upvotes help the city see what matters most.</div>';
+    }
+
+    async function deleteIssue(it) {
+      if (!confirmInline('deleteIssue')) return;
+      if (it.photo_path) await sb.storage.from(BUCKET).remove([it.photo_path]);
+      const { error } = await sb.from('issues').delete().eq('id', it.id);
+      if (!error) { selectedId = null; load(); refreshPoints(); }
+    }
+    // Two-click confirm without a browser dialog.
+    function confirmInline(btnId) {
+      const b = $(btnId);
+      if (b.dataset.armed) return true;
+      b.dataset.armed = '1'; b.textContent = 'Click again to delete'; return false;
+    }
+
+    $('panelBody').addEventListener('click', async e => {
+      const vb = e.target.closest('[data-vote]');
+      if (vb) { e.stopPropagation(); return toggleVote(vb.dataset.vote); }
+      const row = e.target.closest('.issue[data-id]');
+      if (row) { select(row.dataset.id); const it = issues.find(i => i.id === row.dataset.id); if (it) map.panTo([it.lat, it.lng]); }
+    });
+
+    async function toggleVote(id) {
+      if (!user) { location.href = '/auth.html?next=' + encodeURIComponent(location.pathname + location.search); return; }
+      const it = issues.find(i => i.id === id);
+      if (!it || it.user_id === user.id) return;
+      const had = myVotes.has(id);
+      // Optimistic update; the trigger keeps the real count.
+      if (had) { myVotes.delete(id); it.upvote_count--; } else { myVotes.add(id); it.upvote_count++; }
+      selectedId ? select(id) : renderList();
+      const { error } = had
+        ? await sb.from('issue_votes').delete().eq('issue_id', id).eq('user_id', user.id)
+        : await sb.from('issue_votes').insert({ issue_id: id, user_id: user.id });
+      if (error) {
+        if (had) { myVotes.add(id); it.upvote_count++; } else { myVotes.delete(id); it.upvote_count--; }
+        selectedId ? select(id) : renderList();
+      }
+    }
+
+    // ── Reporting ─────────────────────────────────────────────────────────
+    $('reportBtn').addEventListener('click', () => {
+      if (!user) { location.href = '/auth.html?next=' + encodeURIComponent('/issues.html'); return; }
+      startReport();
+    });
+
+    function startReport() {
+      pickMode = true; selectedId = null;
+      document.body.classList.add('picking');
+      $('panelBody').innerHTML = `<form class="report" id="reportForm">
+        <div class="pin-status" id="pinStatus">Tap the map where the problem is, or use “Near me”.</div>
+        <label for="rTitle">What's the problem?</label>
+        <input type="text" id="rTitle" maxlength="120" required placeholder="e.g. Deep pothole in the right lane">
+        <label for="rCat">Category</label>
+        <select id="rCat" required>${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <label for="rPlace">Nearest address or landmark (optional)</label>
+        <input type="text" id="rPlace" maxlength="200" placeholder="e.g. Main St & Mays St">
+        <label for="rDesc">Details (optional)</label>
+        <textarea id="rDesc" rows="4" maxlength="2000" placeholder="How big, how long it's been there, any safety risk…"></textarea>
+        <label for="rPhoto">Photo (optional)</label>
+        <input type="file" id="rPhoto" accept="image/*">
+        <div class="msg" id="rMsg" aria-live="polite"></div>
+        <div style="display:flex;gap:8px"><button class="btn" type="submit" id="rSubmit">Submit report</button><button class="btn ghost" type="button" id="rCancel">Cancel</button></div>
+        <div class="issue-meta">Reports and photos are public. Don't include faces, license plates or personal information.</div>
+      </form>`;
+      $('rCancel').addEventListener('click', endReport);
+      $('reportForm').addEventListener('submit', submitReport);
+    }
+
+    function endReport() {
+      pickMode = false; pickedLatLng = null;
+      document.body.classList.remove('picking');
+      if (pickMarker) { map.removeLayer(pickMarker); pickMarker = null; }
+      renderList();
+    }
+
+    // Resize to ≤1600px and re-encode as JPEG. Re-encoding through a canvas
+    // also drops EXIF metadata, including the photo's GPS location.
+    function resizeImage(file, max = 1600) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', 0.82);
+          URL.revokeObjectURL(img.src);
+        };
+        img.onerror = () => reject(new Error('Could not read that image.'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    async function submitReport(e) {
+      e.preventDefault();
+      const msg = $('rMsg');
+      if (!pickedLatLng) { msg.textContent = 'Tap the map to set where the problem is.'; return; }
+      $('rSubmit').disabled = true; msg.textContent = 'Submitting…';
+      let photo_path = null;
+      try {
+        const file = $('rPhoto').files[0];
+        if (file) {
+          const blob = await resizeImage(file);
+          photo_path = `${user.id}/${crypto.randomUUID()}.jpg`;
+          const { error } = await sb.storage.from(BUCKET).upload(photo_path, blob, { contentType: 'image/jpeg' });
+          if (error) throw new Error('Photo upload failed. Try again, or submit without a photo.');
+        }
+        const { data, error } = await sb.from('issues').insert({
+          user_id: user.id,
+          title: $('rTitle').value.trim(),
+          category: $('rCat').value,
+          description: $('rDesc').value.trim() || null,
+          place_label: $('rPlace').value.trim() || null,
+          lat: pickedLatLng.lat, lng: pickedLatLng.lng,
+          photo_path,
+        }).select('id').single();
+        if (error) throw new Error(error.message.includes('check') ? 'Please give the problem a title of at least 4 characters.' : 'Couldn\'t submit right now. Try again in a minute.');
+        endReport();
+        await load();
+        refreshPoints();
+        if (data?.id) select(data.id);
+      } catch (err) {
+        if (photo_path) sb.storage.from(BUCKET).remove([photo_path]);
+        msg.textContent = err.message;
+        $('rSubmit').disabled = false;
+      }
+    }
+
+    // ── Points ────────────────────────────────────────────────────────────
+    async function refreshPoints() {
+      if (!user) { $('points').innerHTML = '<a href="/auth.html">Sign in</a> to report and earn civic points'; return; }
+      const { data, error } = await sb.rpc('my_points');
+      if (!error) $('points').innerHTML = `Your civic points: <strong>${data ?? 0}</strong>`;
+    }
+
+    // ── Filters, sort, init ───────────────────────────────────────────────
+    $('catFilter').addEventListener('change', load);
+    $('statusFilter').addEventListener('change', load);
+    $('sortTabs').addEventListener('click', e => {
+      const b = e.target.closest('button[data-sort]'); if (!b) return;
+      sort = b.dataset.sort;
+      [...$('sortTabs').children].forEach(x => x.classList.toggle('active', x === b));
+      selectedId = null; load();
+    });
+
+    (async function init() {
+      try { const { data: { session } } = await sb.auth.getSession(); user = session?.user || null; } catch { user = null; }
+      refreshPoints();
+      load();
+      sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; refreshPoints(); });
+    })();
+  </script>
+</body>
+</html>
