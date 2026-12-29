@@ -28,6 +28,54 @@ function congressFetch(path, apiKey) {
   return fetch(`${BASE}${path}${sep}format=json&api_key=${apiKey}`);
 }
 
+// ── Policy-area enrichment for votes ─────────────────────────────────────
+// Turns "H.R. 1234" / "HR 1234" / "S.J.Res. 5" into Congress.gov's bill
+// path parts. Returns null for things that aren't bills (nominations, etc.).
+function billPathFromLegislation(legislation) {
+  if (!legislation) return null;
+  const m = String(legislation).toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()
+    .match(/^(HR|S|HRES|SRES|HJRES|SJRES|HCONRES|SCONRES|H RES|S RES|H J RES|S J RES|H CON RES|S CON RES)\s*(\d+)$/);
+  if (!m) return null;
+  return { type: m[1].replace(/\s+/g, '').toLowerCase(), number: m[2] };
+}
+
+const billInfoCache = new Map();
+async function billInfo(congress, legislation, apiKey) {
+  const p = billPathFromLegislation(legislation);
+  if (!p) return null;
+  const key = `${congress}/${p.type}/${p.number}`;
+  if (billInfoCache.has(key)) return billInfoCache.get(key);
+  try {
+    const data = await congressFetch(`/bill/${key}`, apiKey).then(r => r.ok ? r.json() : null);
+    const bill = data?.bill;
+    const info = bill ? {
+      policyArea: bill.policyArea?.name || null,
+      billTitle: bill.title || null,
+      billUrl: `https://www.congress.gov/bill/${congress}th-congress/${CHAMBER_SLUG[p.type] || 'house-bill'}/${p.number}`,
+    } : null;
+    billInfoCache.set(key, info);
+    return info;
+  } catch {
+    return null;
+  }
+}
+const CHAMBER_SLUG = {
+  hr: 'house-bill', s: 'senate-bill', hres: 'house-resolution', sres: 'senate-resolution',
+  hjres: 'house-joint-resolution', sjres: 'senate-joint-resolution',
+  hconres: 'house-concurrent-resolution', sconres: 'senate-concurrent-resolution',
+};
+
+async function withPolicyAreas(result, apiKey) {
+  if (!result?.votes?.length || !apiKey) return result;
+  const congress = result.congress;
+  const votes = await Promise.all(result.votes.map(async v => {
+    const info = await billInfo(congress, v.legislation, apiKey);
+    return info ? { ...v, ...info } : v;
+  }));
+  return { ...result, votes };
+}
+
+
 // Congress.gov vote payloads vary by wrapper key, so search for the array/value
 // by a field we know the items carry rather than trusting a guessed wrapper key.
 function findArrayWithKey(obj, key, depth = 0) {
@@ -394,9 +442,13 @@ module.exports = async (req, res) => {
       const { bioguideId, chamber } = req.query;
       if (!bioguideId) return res.status(400).json({ error: 'bioguideId required' });
 
-      const result = chamber === 'senate'
+      let result = chamber === 'senate'
         ? await senateVotes(bioguideId)
         : await houseVotes(bioguideId, apiKey);
+
+      // ?withPolicy=1 adds each bill's policy area, title and congress.gov
+      // link (used by the dashboard's "Your values vs. their votes").
+      if (req.query.withPolicy === '1') result = await withPolicyAreas(result, apiKey);
 
       return res.status(200).json(result);
     }
@@ -407,3 +459,5 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: e.message });
   }
 };
+
+module.exports.billPathFromLegislation = billPathFromLegislation;
