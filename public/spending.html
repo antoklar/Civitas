@@ -69,20 +69,49 @@
     .src { font-size:.74rem; color:var(--muted); line-height:1.6; margin-top:8px; }
     .empty { padding:40px; text-align:center; color:var(--muted); font-size:.9rem; }
     @media (max-width:600px) { .seg { margin-left:0; } }
+    .mix-h { font-size:.7rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); font-weight:600; margin:18px 0 8px; }
+    .mix { background:var(--card); border:1px solid var(--border); border-radius:2px; padding:8px 0; }
+    .mix-row { display:grid; grid-template-columns:minmax(120px,210px) 1fr 104px; gap:12px; align-items:center; width:100%; padding:7px 16px; border:0; background:none; font:inherit; font-size:.88rem; color:var(--ink); text-align:left; cursor:pointer; }
+    .mix-row:hover, .mix-row:focus-visible { background:var(--cream); outline:none; }
+    .mix-row.on { background:var(--accent-light); }
+    .mix-track { height:12px; background:var(--grid); border-radius:0 4px 4px 0; overflow:hidden; }
+    .mix-bar { height:100%; background:var(--s1); border-radius:0 4px 4px 0; min-width:2px; }
+    .mix-val { text-align:right; font-variant-numeric:tabular-nums; font-size:.82rem; }
+    .mix-val span { color:var(--muted); margin-left:6px; }
+    @media (max-width:600px) { .mix-row { grid-template-columns:110px 1fr 86px; gap:8px; padding:7px 10px; font-size:.8rem; } }
   </style>
 </head>
 <body>
 <div class="app">
   <div class="eyebrow"><a href="/money.html">Follow the money</a> · Over time</div>
   <h1>Where state money goes, <em>year after year</em></h1>
-  <p class="lede">Pick a state, compare another, pick what to track.</p>
+  <p class="lede">Where your state government gets its money, what it spends it on, and how both have changed since 1992.</p>
+
+  <div class="controls">
+    <select id="stA" aria-label="State"></select>
+    <span class="vs">compare with</span>
+    <span class="swatch" id="swB" style="background:var(--s2)"></span><select id="stB" aria-label="Compare with another state (optional)"></select>
+  </div>
 
   <section>
+    <h2 id="srcTitle">Where the money comes from</h2>
+    <p class="sub" id="srcSub"></p>
+    <div class="mix" id="srcMix"></div>
+    <h3 class="mix-h">Which taxes</h3>
+    <div class="mix" id="taxMix"></div>
+  </section>
+
+  <section>
+    <h2 id="mixTitle">Where the money goes</h2>
+    <p class="sub" id="mixSub"></p>
+    <div class="mix" id="mix"></div>
+  </section>
+
+  <section id="trendSec">
+    <h2 id="trendTitle">How it changed</h2>
+    <p class="sub">Tap a category, or any row above.</p>
     <div class="controls">
-      <span class="swatch" style="background:var(--s1)"></span><select id="stA" aria-label="State"></select>
-      <span class="vs">vs</span>
-      <span class="swatch" style="background:var(--s2)"></span><select id="stB" aria-label="Compare with"></select>
-      <div class="seg" role="group" aria-label="Show as">
+      <div class="seg" role="group" aria-label="Show as" style="margin-left:0">
         <button data-view="dollars" aria-pressed="true">$ per year</button>
         <button data-view="growth" aria-pressed="false">Growth</button>
         <button data-view="share" aria-pressed="false">% of budget</button>
@@ -121,22 +150,43 @@
     ['safety', 'Police & prisons'],
     ['admin', 'Running government'],
     ['interest', 'Interest on debt'],
+    ['parksNat', 'Parks & natural resources'],
+    ['other', 'Everything else'],
     ['taxes', 'Taxes collected'],
   ];
-  const COMBOS = { healthHosp: ['health', 'hospitals'], safety: ['police', 'correction'] };
+  // Revenue side: charted from the "comes from" rows, not shown as chips.
+  const REV_CATS = [
+    ['taxes', 'State taxes'],
+    ['intergov', 'Federal & other government money'],
+    ['charges', 'Fees & charges (tuition, hospitals, tolls)'],
+    ['misc', 'Other (interest earnings, fines, etc.)'],
+  ];
+  const TAX_CATS = [
+    ['sales', 'General sales tax'],
+    ['selsales', 'Gas, tobacco, alcohol & other sales taxes'],
+    ['license', 'License taxes (vehicles, businesses)'],
+    ['income', 'Personal income tax'],
+    ['corp', 'Corporate income tax'],
+    ['othertax', 'Other taxes'],
+  ];
+  const REV_KEYS = new Set(['genrev', ...REV_CATS.map(c => c[0]), ...TAX_CATS.map(c => c[0])]);
+  const catLabel = k => (CATS.find(c => c[0] === k) || REV_CATS.find(c => c[0] === k) || TAX_CATS.find(c => c[0] === k) || [k, k])[1];
+  const COMBOS = { healthHosp: ['health', 'hospitals'], safety: ['police', 'correction'], parksNat: ['parks', 'natural'] };
+  // The pieces of the general budget, in the order the breakdown lists them.
+  const MIX = ['education', 'welfare', 'healthHosp', 'highways', 'safety', 'admin', 'interest', 'parksNat', 'other'];
   // Consumer Price Index (CPI-U, U.S. city average, annual average), BLS series CUUR0000SA0.
   const CPI = {1992:140.3,1993:144.5,1994:148.2,1995:152.4,1996:156.9,1997:160.5,1998:163.0,1999:166.6,2000:172.2,2001:177.1,2002:179.9,2003:184.0,2004:188.9,2005:195.3,2006:201.6,2007:207.342,2008:215.303,2009:214.537,2010:218.056,2011:224.939,2012:229.594,2013:232.957,2014:236.736,2015:237.017,2016:240.007,2017:245.120,2018:251.107,2019:255.657,2020:258.811,2021:270.970,2022:292.655,2023:304.702,2024:313.689};
 
   const q = new URLSearchParams(location.search);
   const state = {
     a: (q.get('state') || 'TX').toUpperCase(),
-    b: (q.get('vs') || (q.get('state') && q.get('state').toUpperCase() !== 'CA' ? 'CA' : (q.get('state') ? '' : 'CA'))).toUpperCase(),
+    b: (q.get('vs') || '').toUpperCase(),
     cat: q.get('cat') || 'welfare',
     view: q.get('view') || 'dollars',
   };
   if (!NAMES[state.a]) state.a = 'TX';
   if (state.b && !NAMES[state.b]) state.b = '';
-  if (!CATS.some(c => c[0] === state.cat)) state.cat = 'welfare';
+  if (!CATS.some(c => c[0] === state.cat) && !REV_CATS.some(c => c[0] === state.cat) && !TAX_CATS.some(c => c[0] === state.cat)) state.cat = 'welfare';
   if (!['dollars', 'growth', 'share'].includes(state.view)) state.view = 'dollars';
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -150,7 +200,11 @@
     const keys = COMBOS[key] || [key];
     FIN.years.forEach((y, i) => {
       let sum = 0, ok = true;
-      for (const k of keys) { const v = s[k] && s[k][i]; if (v == null) { ok = false; break; } sum += v; }
+      for (const k of keys) {
+        let v = s[k] && s[k][i];
+        if (v == null && TAX_CATS.some(c => c[0] === k) && s.taxes && s.taxes[i] != null) v = 0;
+        if (v == null) { ok = false; break; } sum += v;
+      }
       if (ok) out[y] = sum;
     });
     const x = extra[st];
@@ -172,7 +226,7 @@
     const raw = rawSeries(st, key);
     const years = Object.keys(raw).map(Number).sort((a, b) => a - b);
     if (view === 'share') {
-      const gen = rawSeries(st, 'general');
+      const gen = rawSeries(st, REV_KEYS.has(key) ? 'genrev' : 'general');
       const o = {}; years.forEach(y => { if (gen[y]) o[y] = raw[y] / gen[y] * 100; }); return o;
     }
     if (view === 'growth') {
@@ -262,7 +316,8 @@
   function picked() { return [state.a, state.b].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i); }
   function renderSpending() {
     const sts = picked(), colors = ['var(--s1)', 'var(--s2)'];
-    const catName = CATS.find(c => c[0] === state.cat)[1];
+    const catName = catLabel(state.cat);
+    document.getElementById('trendTitle').textContent = `How it changed: ${catName}`;
     const view = state.cat === 'general' && state.view === 'share' ? 'dollars' : state.view;
     const lines = sts.map((st, i) => ({ name: NAMES[st], short: st, color: colors[i], values: series(st, state.cat, view) }));
     const years = [...new Set(lines.flatMap(l => Object.keys(l.values).map(Number)))].sort((a, b) => a - b);
@@ -317,13 +372,55 @@
     document.getElementById('pitNotes').innerHTML = notes.join('');
   }
 
-  function renderAll() { renderSpending(); renderPit(); }
+  // ---------- where the money goes (latest year, one state) ----------
+  function barsHTML(parts, total) {
+    const max = Math.max(...parts.map(p => p.v), 1);
+    return parts.map(p => `<button class="mix-row${p.k === state.cat ? ' on' : ''}" data-cat="${p.k}">
+        <span>${esc(p.name)}</span><span class="mix-track"><span class="mix-bar" style="display:block;width:${(p.v / max * 100).toFixed(1)}%"></span></span>
+        <span class="mix-val">${fmtMoney(p.v)}<span>${(p.v / total * 100).toFixed(0)}%</span></span></button>`).join('');
+  }
+  function renderSources() {
+    const st = state.a, rev = rawSeries(st, 'genrev');
+    const years = Object.keys(rev).map(Number).sort((a, b) => a - b), y = years[years.length - 1];
+    if (!y) { document.getElementById('srcMix').innerHTML = '<div class="empty">No data for this state.</div>'; document.getElementById('taxMix').innerHTML = ''; return; }
+    const parts = list => list.map(([k, name]) => ({ k, name, v: rawSeries(st, k)[y] })).filter(p => p.v != null);
+    const taxTotal = rawSeries(st, 'taxes')[y];
+    document.getElementById('srcTitle').textContent = `Where ${NAMES[st]}'s money comes from`;
+    document.getElementById('srcSub').innerHTML = `<b>${fmtMoney(rev[y])}</b> came in for the general budget in ${y}. Tap a row to see it over time.`;
+    document.getElementById('srcMix').innerHTML = barsHTML(parts(REV_CATS), rev[y]);
+    document.getElementById('taxMix').innerHTML = barsHTML(parts(TAX_CATS), taxTotal || 1);
+  }
+  function renderMix() {
+    const st = state.a, gen = rawSeries(st, 'general');
+    const years = Object.keys(gen).map(Number).sort((a, b) => a - b);
+    const y = years[years.length - 1];
+    if (!y) { document.getElementById('mix').innerHTML = '<div class="empty">No data for this state.</div>'; return; }
+    const parts = MIX.map(k => ({ k, name: CATS.find(c => c[0] === k)[1], v: rawSeries(st, k)[y] })).filter(p => p.v != null);
+    document.getElementById('mixTitle').textContent = `Where ${NAMES[st]}'s money goes`;
+    document.getElementById('mixSub').innerHTML = `<b>${fmtMoney(gen[y])}</b> in ${y}, ${(gen[y] / gen[years[0]]).toFixed(1)}× what it was in ${years[0]}. Tap a row to see it over time.`;
+    document.getElementById('mix').innerHTML = barsHTML(parts, gen[y]);
+  }
+  function pickCat(k) {
+    state.cat = k;
+    cats.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === k));
+    renderSources(); renderMix(); renderSpending();
+  }
+  ['mix', 'srcMix', 'taxMix'].forEach(id => document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    pickCat(b.dataset.cat);
+    document.getElementById('trendSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+
+  function renderAll() {
+    document.getElementById('swB').style.visibility = state.b ? 'visible' : 'hidden';
+    renderSources(); renderMix(); renderSpending(); renderPit();
+  }
   let lastW = innerWidth, rt;
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) < 40 || !FIN) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(renderAll, 150); });
 
   // ---------- controls ----------
   function fillSelect(sel, val, allowNone) {
-    sel.innerHTML = (allowNone ? '<option value="">— none —</option>' : '') + Object.entries(NAMES).filter(([k]) => k !== 'DC').map(([k, n]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    sel.innerHTML = (allowNone ? '<option value="">No other state</option>' : '') + Object.entries(NAMES).filter(([k]) => k !== 'DC').map(([k, n]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(n)}</option>`).join('');
   }
   const selA = document.getElementById('stA'), selB = document.getElementById('stB');
   fillSelect(selA, state.a, false); fillSelect(selB, state.b, true);
@@ -333,7 +430,7 @@
   cats.innerHTML = CATS.map(([k, n]) => `<button class="chip" data-cat="${k}" aria-pressed="${k === state.cat}">${esc(n)}</button>`).join('');
   cats.addEventListener('click', e => {
     const b = e.target.closest('[data-cat]'); if (!b) return;
-    state.cat = b.dataset.cat; cats.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); renderSpending();
+    pickCat(b.dataset.cat);
   });
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     state.view = b.dataset.view; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSpending();

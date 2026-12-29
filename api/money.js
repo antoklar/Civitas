@@ -97,6 +97,11 @@ const TREND_KEYS = {
   'natural resources':'natural', 'parks and recreation':'parks',
   'governmental administration':'admin', 'government administration':'admin',
   'interest on general debt':'interest', 'other and unallocable':'other',
+  'general revenue':'genrev', 'intergovernmental revenue':'intergov', 'current charges':'charges', 'current charge':'charges',
+  'miscellaneous general revenue':'misc', 'general sales and gross receipts taxes':'sales', 'general sales':'sales',
+  'selective sales and gross receipts taxes':'selsales', 'selective sales':'selsales', 'license taxes':'license',
+  'individual income taxes':'income', 'individual income tax':'income', 'corporation net income taxes':'corp',
+  'corporate income tax':'corp', 'all other taxes':'othertax', 'other taxes':'othertax',
   'insurance trust expenditure':'insurance',
 };
 const FUNCTION_KEYS = new Set(['education','welfare','hospitals','health','highways','police','correction','natural','parks','admin','interest','other']);
@@ -111,6 +116,8 @@ function trendKey(label) {
   if (!key) return null;
   if (FUNCTION_KEYS.has(key)) return /by function/i.test(raw) ? key : null;
   if (key === 'general' && !/^(total expenditure - )?general expenditure$/i.test(raw)) return null;
+  // "Intergovernmental revenue" only counts inside revenue, never "- From Federal" etc.
+  if (key === 'intergov' && /expenditure/i.test(raw)) return null;
   if (key === 'total' && !/^total expenditure$/i.test(raw)) return null;
   return key;
 }
