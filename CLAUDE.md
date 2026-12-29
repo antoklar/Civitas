@@ -40,7 +40,7 @@ engage locally. Owner: Anthony (antoklar).
 
 ## Data model (Supabase)
 
-Migrations `0001`–`0010` in order. `local_officials.jurisdiction_type` is city, county or township (townships match Census Designated Places). Key tables: `profiles` (saved addresses),
+Migrations `0001`–`0011` in order. `local_officials.jurisdiction_type` is city, county or township (townships match Census Designated Places). `district` (null = citywide) is matched via `DISTRICT_LAYERS` in `api/representatives.js`; rows show only while `term_starts <= today < term_ends`. Key tables: `profiles` (saved addresses),
 `local_officials`, `quiz_results`, `issues` / `issue_votes` / `issue_updates`
 (+ `issue-photos` bucket), `discourse_arguments` / `discourse_helpful` /
 `discourse_flags`, `gov_accounts` (granted by hand; staff scoped to a map

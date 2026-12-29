@@ -473,6 +473,7 @@
     let addresses = [];
     let allRepsData = [];
     let repsBioguideMap = {};
+    let repsLocation = null;
     let valuesLegislators = [];
     let repsBuckets = null;
     let activeRepsTab = 'National';
@@ -779,7 +780,7 @@
     }
 
     function normalizeLocal(row) {
-      const officeName = row.seat ? `${row.office} · ${row.seat}` : row.office;
+      const officeName = row.seat && row.seat !== row.office ? `${row.office} · ${row.seat}` : row.office;
       return {
         name: row.name,
         officeName: `${officeName}, ${row.jurisdiction}`,
@@ -830,6 +831,15 @@
           ['Council page', 'https://www.roundrocktexas.gov/city-about-round-rock/city-council/'],
         ],
       },
+      'city:Austin': {
+        body: 'Austin City Council',
+        when: 'Agendas, speaker sign-up and meeting video are posted on the council meetings page.',
+        links: [
+          ['Agendas & meetings', 'https://www.austintexas.gov/council/meetings'],
+          ['Council district map', 'https://www.austintexas.gov/council/district-map'],
+          ['Council page', 'https://www.austintexas.gov/council'],
+        ],
+      },
       'township:The Woodlands': {
         body: 'The Woodlands Township Board of Directors',
         when: 'Meets the third and fourth Thursday of each month at 6 p.m., Town Hall (2801 Technology Forest Blvd.).',
@@ -844,7 +854,9 @@
     function localLinksHTML(entry) {
       const g = entry && LOCAL_GOV_LINKS[`${entry.jurisdictionType}:${entry.jurisdiction}`];
       if (!g) return '';
+      const d = entry.jurisdictionType === 'city' ? repsLocation?.councilDistrict : null;
       return `<div class="gov-links">
+        ${d != null ? `<div class="gov-links-when" style="margin:0 0 6px;color:var(--ink)"><strong>Your council district: ${d}</strong> (from the city's official district map)</div>` : ''}
         <div class="gov-links-title">What ${escHtml(g.body)} is voting on</div>
         <div class="gov-links-when">${escHtml(g.when)}</div>
         <div class="gov-links-row">${g.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${escHtml(t)} →</a>`).join('')}
@@ -875,6 +887,7 @@
       });
       // Local officials come from the curated local_officials table, not
       // from the Census-derived offices above.
+      repsLocation = data.location || null;
       grouped.Local = (data.local || []).map(normalizeLocal);
       loadNearbyIssues(data.location);
       loadCivicEvents([...new Set((data.local || []).map(r => r.jurisdiction).filter(Boolean))]);
@@ -935,7 +948,7 @@
 
     function repsEmptyMessage() {
       if (activeRepsTab === 'Local') {
-        return 'We\'re adding local officials city by city. Coverage so far: Round Rock and The Woodlands Township. Williamson and Montgomery counties are coming after their newly elected officials take office in January.';
+        return 'We\'re adding local officials city by city. Coverage so far: Austin, Round Rock and The Woodlands Township. Williamson and Montgomery counties are coming after their newly elected officials take office in January.';
       }
       const scope = activeRepsTab === 'National' ? 'national' : 'state';
       if (activeBranchTab === 'Judicial') return `State court information for this address is coming soon. <a href="/courts.html" style="color:var(--accent);font-weight:600;text-decoration:none">See the U.S. Supreme Court →</a>`;
