@@ -88,6 +88,13 @@
       .cv-gate-btns .primary { background:#0f1923; color:#f4f1eb; } .cv-gate-btns .primary:hover { background:#b5371f; }
       .cv-gate-btns .ghost { border:1px solid #ddd8ce; color:#0f1923; }
       .cv-gate-back { display:inline-block; margin-top:14px; font-size:.8rem; color:#6e6860; }
+      .cv-walled [data-deep] { display:none !important; }
+      .cv-walled [data-teaser] .vote-row:nth-of-type(n+4) { display:none; }
+      .cv-lock { border:1px solid #0f1923; background:#fff; padding:22px 24px; margin:22px 0; font-family:'DM Sans',system-ui,sans-serif; color:#0f1923; }
+      .cv-lock .eyebrow { font-size:.64rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:#b5371f; margin-bottom:8px; }
+      .cv-lock h3 { font-family:'DM Serif Display',Georgia,serif; font-weight:normal; font-size:1.35rem; margin:0 0 6px; }
+      .cv-lock p { font-size:.9rem; line-height:1.6; color:#3b3833; margin:0 0 14px; }
+      .cv-lock .cv-gate-btns a { padding:10px 16px; font-size:.84rem; }
     `;
     document.head.appendChild(st);
   }
@@ -118,6 +125,30 @@
     g.querySelector('.primary').focus();
   }
 
+  // Soft wall: once the free looks are used, the page still shows its
+  // headline content; sections marked data-deep are replaced by one card
+  // explaining what a free account unlocks.
+  function lockCardHTML(what) {
+    gateCss();
+    return `<div class="cv-lock" role="note">
+      <div class="eyebrow">🔒 Free account required</div>
+      <h3>See ${what || 'the full picture'}</h3>
+      <p>You've used your ${FREE_LOOKS} free deep dives. Headlines stay free. A free account (just your email) unlocks every detail, on every page.</p>
+      <div class="cv-gate-btns">
+        <a class="primary" href="/auth.html?next=${nextUrl()}">Create a free account</a>
+        <a class="ghost" href="/auth.html?next=${nextUrl()}">Log in</a>
+      </div>
+    </div>`;
+  }
+  function wallPage() {
+    gateCss();
+    document.documentElement.classList.add('cv-walled');
+    const first = document.querySelector('[data-deep]');
+    if (!first) return showGate(); // page has no headline view
+    const what = document.querySelector('[data-wall-what]')?.dataset.wallWhat;
+    first.insertAdjacentHTML('beforebegin', lockCardHTML(what));
+  }
+
   function showMeter(left) {
     gateCss();
     const old = document.querySelector('.cv-meter'); if (old) old.remove();
@@ -127,12 +158,13 @@
     nav.after(m);
   }
 
-  // Count one deeper look at `item`. Returns false if it's blocked.
-  function use(item) {
+  // Count one deeper look at `item`. Returns false once the free looks are
+  // used up; the caller (or wallPage) then shows the headline version.
+  function use(item, { wall = false } = {}) {
     if (signedIn || !item) return true;
     const seen = read();
     if (!seen.includes(item)) {
-      if (seen.length >= FREE_LOOKS) { showGate(); return false; }
+      if (seen.length >= FREE_LOOKS) { if (wall) wallPage(); return false; }
       seen.push(item); write(seen);
     }
     showMeter(Math.max(0, FREE_LOOKS - seen.length));
@@ -151,7 +183,7 @@
   } else if (here === '/money.html' && q.get('bioguide')) {
     item = `money:${q.get('bioguide')}`;
   }
-  if (item) use(item);
+  if (item) use(item, { wall: true });
 
-  window.CivitasMeter = { use, signedIn, limit: FREE_LOOKS };
+  window.CivitasMeter = { use, signedIn, limit: FREE_LOOKS, lockCardHTML };
 })();

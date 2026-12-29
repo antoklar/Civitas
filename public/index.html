@@ -171,8 +171,32 @@
     .sc-tag { display:inline-block; font-size:.62rem; letter-spacing:1px; font-weight:600; color:var(--accent); background:#f5ece9; padding:1px 6px; border-radius:2px; margin-right:6px; }
     .sc-cta { margin-top:12px; font-size:.8rem; font-weight:600; color:var(--accent); letter-spacing:.3px; }
     .static-card { cursor:default; }
+
+    .branch-label { font-size:.62rem; letter-spacing:2.5px; text-transform:uppercase; font-weight:600; color:var(--muted); margin:18px 0 8px; }
+    .branch-label:first-of-type { margin-top:4px; }
+    details.more-officials { margin:4px 0 10px; }
+    details.more-officials summary { cursor:pointer; font-size:.84rem; font-weight:600; color:var(--accent); padding:8px 0; list-style:none; }
+    details.more-officials summary::before { content:'+ '; }
+    details.more-officials[open] summary::before { content:'− '; }
+    .court-strip { display:grid; gap:4px; background:var(--card); border:1px solid var(--border); border-left:3px solid var(--ink); border-radius:4px; padding:14px 18px; text-decoration:none; color:var(--ink); margin-bottom:10px; }
+    .court-strip:hover { border-color:var(--ink); }
+    .court-strip-names { font-size:.8rem; color:var(--muted); line-height:1.6; }
+    .court-strip-go { font-size:.8rem; font-weight:600; color:var(--accent); }
+
+    .quiz-banner { display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; background:var(--ink); color:#f4f1eb; border-radius:4px; padding:26px 28px; margin:4px 0 30px; }
+    @media (max-width:720px) { .quiz-banner { grid-template-columns:1fr; } }
+    .qb-eyebrow { font-size:.64rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:#e8a08f; margin-bottom:6px; }
+    .qb-title { font-family:'DM Serif Display',serif; font-size:1.7rem; line-height:1.1; margin-bottom:8px; }
+    .qb-title em { color:#e8a08f; }
+    .quiz-banner p { font-size:.9rem; line-height:1.6; color:#cfc9bf; max-width:560px; }
+    .qb-actions { display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+    .qb-btn { background:#b5371f; color:#fff; text-decoration:none; font-weight:600; font-size:.92rem; padding:13px 22px; border-radius:2px; white-space:nowrap; }
+    .qb-btn:hover { background:#d04428; }
+    .qb-link { color:#cfc9bf; font-size:.8rem; text-decoration:none; }
+    .qb-link:hover { color:#fff; }
   </style>
   <script src="/nav.js" defer></script>
+  <script src="/officials.js"></script>
 </head>
 <body>
   <div class="app">
@@ -363,6 +387,17 @@
           <div class="sc-body"><span class="sc-muted">Loading…</span></div>
           <div class="sc-cta">${cta} →</div></a>`;
       document.getElementById('showcase').innerHTML = `
+        <div class="quiz-banner">
+          <div class="qb-text">
+            <div class="qb-eyebrow">You've seen who represents you</div>
+            <div class="qb-title">Now see where <em>you</em> stand</div>
+            <p>Five dimensions, no party labels: economy, society, liberty, the world and who should decide. Then compare your answers with how these officials actually vote.</p>
+          </div>
+          <div class="qb-actions">
+            <a class="qb-btn" href="/quiz.html?mode=quick">Quick quiz · 2 min</a>
+            <a class="qb-link" href="/quiz.html">or go deeper: 20 or 60 statements →</a>
+          </div>
+        </div>
         <div class="level-header" style="margin-top:8px"><span class="level-label">More for ${escapeHtml(area)}</span><span class="level-line"></span></div>
         <div class="sc-grid">
           ${card('scMoney', '💵', `Federal money in ${escapeHtml(st || 'your state')}`, `/money.html${st ? `?state=${st}` : ''}`, 'Follow the money')}
@@ -370,9 +405,7 @@
           ${card('scMeetings', '🗓️', 'Upcoming local meetings', places[0] ? `/calendar.html?place=${encodeURIComponent(places[0] + ', ' + (st || 'TX'))}` : '/calendar.html', 'Open the calendar')}
           ${card('scBills', '📜', 'Moving in Congress now', '/ballot.html', 'Decode the bills')}
           ${card('scCourts', '⚖️', 'Before the Supreme Court', '/courts.html', 'See the cases')}
-          <a class="sc-card" href="/quiz.html"><div class="sc-head"><span class="sc-icon">🪞</span><span class="sc-title">Where do you actually stand?</span></div>
-            <div class="sc-body">20 statements, five dimensions, no party labels. Then compare your answers with how your representatives really vote.</div>
-            <div class="sc-cta">Take the 4-minute quiz →</div></a>
+
         </div>`;
       const fill = (id, html) => { if (seq !== showcaseSeq) return; const el = document.querySelector(`#${id} .sc-body`); if (el) el.innerHTML = html; };
       const fail = id => fill(id, '<span class="sc-muted">Tap to explore.</span>');
@@ -434,59 +467,83 @@
           ].filter(Boolean).join('<br>');
           note.hidden = !note.innerHTML;
         }
-        const grouped = {};
+        // Group the way the dashboard does: National and State, each split
+        // into Executive / Legislative / Judicial, then Local.
+        const legislators = { Federal: [], State: [] };
         (data.offices||[]).forEach(office => {
           const level = LEVEL_MAP[office.levels?.[0]] || 'Local';
-          if (!grouped[level]) grouped[level] = [];
+          if (!legislators[level]) return;
           (office.officialIndices||[]).forEach(idx => {
             const official = data.officials?.[idx];
-            if (official) grouped[level].push({ official, office: { name: office.name, levels: office.levels } });
+            if (official) legislators[level].push({ official, office: { name: office.name, levels: office.levels } });
           });
         });
-        if (Object.keys(grouped).length === 0) throw new Error('No representatives found.');
+        if (!legislators.Federal.length && !legislators.State.length && !(data.local || []).length) throw new Error('No representatives found.');
         allRepsData = [];
-        repsContainer.innerHTML = LEVEL_ORDER.map(level => {
-          const officials = grouped[level];
-          if (!officials?.length) return '';
+        const stateAbbr = data.normalizedInput?.state || '';
+
+        const liveCard = ({ official, office }) => {
+          const repIdx = allRepsData.length;
+          allRepsData.push({ official, office });
+          const phone = official.phones?.[0] || '';
+          const url = official.urls?.[0] || '';
           return `
-            <div class="level-group">
-              <div class="level-header">
-                <span class="level-label">${level}</span>
-                <span class="level-line"></span>
-                <span class="level-count">${officials.length} rep${officials.length!==1?'s':''}</span>
+            <div class="rep-card ${getPartyClass(official.party)}" data-rep-idx="${repIdx}">
+              <div class="rep-avatar">${official.photoUrl ? `<img src="${official.photoUrl}" alt="${escapeHtml(official.name)}" onerror="this.style.display='none'">` : getInitials(official.name)}</div>
+              <div>
+                <div class="rep-name">${escapeHtml(official.name)}</div>
+                <div class="rep-office">${escapeHtml(office.name)}</div>
+                <span class="rep-party-badge">${escapeHtml(official.party || 'Unknown Party')}</span>
+                <div class="rep-links">
+                  ${phone ? `<a href="tel:${phone}" class="rep-link">📞 ${escapeHtml(phone)}</a>` : ''}
+                  ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a>` : ''}
+                </div>
               </div>
-              ${officials.map(({official, office}) => {
-                const repIdx = allRepsData.length;
-                allRepsData.push({ official, office });
-                const partyClass = getPartyClass(official.party);
-                const phone = official.phones?.[0] || '';
-                const url = official.urls?.[0] || '';
-                return `
-                  <div class="rep-card ${partyClass}" data-rep-idx="${repIdx}">
-                    <div class="rep-avatar">
-                      ${official.photoUrl
-                        ? `<img src="${official.photoUrl}" alt="${official.name}" onerror="this.style.display='none'">`
-                        : getInitials(official.name)}
-                    </div>
-                    <div>
-                      <div class="rep-name">${official.name}</div>
-                      <div class="rep-office">${office.name}</div>
-                      <span class="rep-party-badge">${official.party||'Unknown Party'}</span>
-                      <div class="rep-links">
-                        ${phone?`<a href="tel:${phone}" class="rep-link">📞 ${phone}</a>`:''}
-                        ${url?`<a href="${url}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a>`:''}
-                      </div>
-                    </div>
-                    <div class="rep-side">
-                      <span class="soon-tag">View Profile</span>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+              <div class="rep-side"><span class="soon-tag">View Profile</span></div>
+            </div>`;
+        };
+        const staticCard = (name, office, badge, partyClass = '', link = '') => `
+          <div class="rep-card static-card ${partyClass}">
+            <div class="rep-avatar">${getInitials(name)}</div>
+            <div>
+              <div class="rep-name">${escapeHtml(name)}</div>
+              <div class="rep-office">${escapeHtml(office)}</div>
+              ${badge ? `<span class="rep-party-badge">${escapeHtml(badge)}</span>` : ''}
+              ${link}
             </div>
-          `;
-        }).join('');
-        repsContainer.insertAdjacentHTML('beforeend', localGroupHTML(data.local || []));
+          </div>`;
+        const branch = (label, html) => html ? `<div class="branch-label">${label}</div>${html}` : '';
+        const group = (label, count, html) => html ? `
+          <div class="level-group">
+            <div class="level-header"><span class="level-label">${label}</span><span class="level-line"></span><span class="level-count">${count} official${count !== 1 ? 's' : ''}</span></div>
+            ${html}
+          </div>` : '';
+
+        // National
+        const N = NATIONAL_STATIC;
+        const cabinet = N.cabinet.map(c => staticCard(c.name, c.office, c.party, getPartyClass(c.party))).join('');
+        const natExec = staticCard(N.president.name, N.president.office, N.president.party, getPartyClass(N.president.party))
+          + staticCard(N.vicePresident.name, N.vicePresident.office, N.vicePresident.party, getPartyClass(N.vicePresident.party))
+          + `<details class="more-officials"><summary>Show the ${N.cabinet.length} Cabinet secretaries</summary>${cabinet}</details>`;
+        const natLeg = legislators.Federal.map(liveCard).join('');
+        const natJud = `<a class="court-strip" href="/courts.html"><span><strong>U.S. Supreme Court</strong> · ${SUPREME_COURT.length} justices</span><span class="court-strip-names">${SUPREME_COURT.map(j => escapeHtml(j.name.replace(/,? Jr\.$/, ''))).join(' · ')}</span><span class="court-strip-go">Cases and how they voted →</span></a>`;
+        const natCount = 2 + N.cabinet.length + legislators.Federal.length + SUPREME_COURT.length;
+
+        // State
+        const ex = STATE_EXECS[stateAbbr] || {};
+        const stExec = [
+          ex.governor && staticCard(ex.governor.name, `Governor of ${stateAbbr}`, ex.governor.party, getPartyClass(ex.governor.party)),
+          ex.ltGovernor && staticCard(ex.ltGovernor.name, `Lieutenant Governor of ${stateAbbr}`, ex.ltGovernor.party, getPartyClass(ex.ltGovernor.party)),
+          ex.attorneyGeneral && staticCard(ex.attorneyGeneral.name, `Attorney General of ${stateAbbr}`, ex.attorneyGeneral.party, getPartyClass(ex.attorneyGeneral.party)),
+        ].filter(Boolean).join('');
+        const stLeg = legislators.State.map(liveCard).join('');
+        const stJud = (STATE_COURTS[stateAbbr] || []).map(c => staticCard(c.name, c.officeName, c.badge, '', `<div class="rep-links"><a href="${c.url}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a></div>`)).join('');
+        const stCount = [ex.governor, ex.ltGovernor, ex.attorneyGeneral].filter(Boolean).length + legislators.State.length + (STATE_COURTS[stateAbbr] || []).length;
+
+        repsContainer.innerHTML =
+          group('National', natCount, branch('Executive', natExec) + branch('Legislative · Your members of Congress', natLeg) + branch('Judicial', natJud)) +
+          group(stateAbbr ? `State · ${stateAbbr}` : 'State', stCount, branch('Executive', stExec) + branch('Legislative · Your state legislators', stLeg) + branch('Judicial', stJud)) +
+          localGroupHTML(data.local || []);
         showResults();
         renderShowcase(data);
       } catch(err) {

@@ -9,7 +9,7 @@
   <meta property="og:site_name" content="Civitas" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Values Quiz | Civitas" />
-  <meta property="og:description" content="20 statements. Five dimensions. No party labels. See where you actually stand." />
+  <meta property="og:description" content="10, 20 or 60 statements. Five dimensions. No party labels. See where you actually stand." />
   <meta property="og:url" content="https://www.civitasus.com/quiz.html" />
   <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -43,6 +43,17 @@
     .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
     .btn.ghost:hover { background: var(--ink); color: var(--paper); }
     .btn:disabled { opacity: 0.35; cursor: default; background: var(--ink); }
+    .modes { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:8px; }
+    @media (max-width:620px) { .modes { grid-template-columns:1fr; } }
+    .mode { text-align:left; background:var(--card); border:1px solid var(--border); border-radius:2px; padding:16px; cursor:pointer; font:inherit; color:var(--ink); display:flex; flex-direction:column; gap:3px; transition:border-color .12s, transform .12s; }
+    .mode:hover { border-color:var(--ink); transform:translateY(-1px); }
+    .mode.rec { border-color:var(--accent); }
+    .m-name { font-family:'DM Serif Display', serif; font-size:1.25rem; }
+    .m-meta { font-size:.8rem; color:var(--muted); }
+    .m-rec { font-size:.68rem; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-top:4px; }
+    .deeper { border:1px solid var(--ink); background:var(--card); padding:18px 20px; margin-top:22px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .deeper strong { font-family:'DM Serif Display', serif; font-size:1.15rem; font-weight:normal; }
+    .deeper p { font-size:.86rem; color:var(--muted); margin-top:3px; }
     .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 40px 0 0; }
     .principle { background: var(--card); border: 1px solid var(--border); padding: 18px; border-radius: 2px; }
     .principle h3 { font-size: 0.9rem; margin-bottom: 6px; }
@@ -94,8 +105,13 @@
     <section id="intro">
       <div class="eyebrow">Values Quiz</div>
       <h1>Where do you <em>actually</em> stand?</h1>
-      <p class="lede">Twenty statements about how government should work. No party names, no candidates, no trick questions. At the end you'll see where you land on five dimensions, not which team you're "supposed" to be on.</p>
-      <button class="btn" id="startBtn" type="button">Start the quiz</button>
+      <p class="lede">Statements about how government should work. No party names, no candidates, no trick questions. At the end you'll see where you land on five dimensions, not which team you're "supposed" to be on.</p>
+      <div class="modes" id="modes">
+        <button class="mode" type="button" data-mode="quick"><span class="m-name">Quick</span><span class="m-meta">10 statements · 2 min</span></button>
+        <button class="mode rec" type="button" data-mode="standard"><span class="m-name">Standard</span><span class="m-meta">20 statements · 4 min</span><span class="m-rec">Most people start here</span></button>
+        <button class="mode" type="button" data-mode="deep"><span class="m-name">Deep dive</span><span class="m-meta">60 statements · 12 min</span></button>
+      </div>
+      <button class="btn" id="startBtn" type="button" hidden>Start the quiz</button>
       <div class="principles">
         <div class="principle"><h3>No labels</h3><p>Results describe positions, never parties. Most people don't fit neatly into either one.</p></div>
         <div class="principle"><h3>Both directions</h3><p>Every dimension has statements that point each way, so agreeing with everything doesn't skew you.</p></div>
@@ -164,7 +180,7 @@
                  noteMid: 'You split authority depending on the issue.' },
     };
 
-    const QUESTIONS = [
+    const BASE_QUESTIONS = [
       { axis: 'economy', dir: +1, text: 'Government should guarantee health coverage for everyone, even if taxes go up.' },
       { axis: 'social',  dir: -1, text: 'Long-standing traditions and institutions deserve the benefit of the doubt before we change them.' },
       { axis: 'liberty', dir: +1, text: 'Police and intelligence agencies need broad tools to keep us safe, even if some privacy is lost.' },
@@ -186,6 +202,63 @@
       { axis: 'world',   dir: -1, text: 'Money spent on foreign aid would do more good if it were spent at home.' },
       { axis: 'power',   dir: +1, text: 'Some problems, like interstate pollution or commerce, can only be handled well at the national level.' },
     ];
+
+    // Deep dive adds 8 per dimension (4 each way), for 12 per dimension.
+    const DEEP_EXTRA = [
+      { axis: 'economy', dir: +1, text: 'Public colleges should be tuition-free for students from working families.' },
+      { axis: 'economy', dir: -1, text: 'Most regulations on small businesses do more harm than good.' },
+      { axis: 'economy', dir: +1, text: 'Large corporations should pay a higher share of taxes than they do now.' },
+      { axis: 'economy', dir: -1, text: 'People who earn more should not pay a higher tax rate than everyone else.' },
+      { axis: 'economy', dir: +1, text: 'Government should break up companies that become too dominant in their industry.' },
+      { axis: 'economy', dir: -1, text: 'Workers should be able to invest part of their Social Security contributions themselves.' },
+      { axis: 'economy', dir: +1, text: 'Unemployment benefits should be enough to live on while people look for work.' },
+      { axis: 'economy', dir: -1, text: 'Government spending is usually less efficient than private spending.' },
+
+      { axis: 'social',  dir: -1, text: 'Religious traditions deserve an important place in public life.' },
+      { axis: 'social',  dir: +1, text: 'Public schools should teach about a wide range of cultures and family types.' },
+      { axis: 'social',  dir: -1, text: 'Public policy should encourage traditional family structures.' },
+      { axis: 'social',  dir: +1, text: 'Monuments and names should be updated when historians reassess the people they honor.' },
+      { axis: 'social',  dir: -1, text: 'Parents and communities should set the standards for books in public school libraries.' },
+      { axis: 'social',  dir: +1, text: 'Society should be quick to accept new ways of living and working, even if they unsettle tradition.' },
+      { axis: 'social',  dir: -1, text: 'Patriotic traditions like the Pledge of Allegiance belong in public schools.' },
+      { axis: 'social',  dir: +1, text: 'Public institutions should change their language and customs as society changes.' },
+
+      { axis: 'liberty', dir: +1, text: 'Police should be able to use facial-recognition cameras in public places to fight crime.' },
+      { axis: 'liberty', dir: -1, text: 'Adults should be allowed to buy and use marijuana legally.' },
+      { axis: 'liberty', dir: +1, text: 'Social media companies should be required to remove false information about public health.' },
+      { axis: 'liberty', dir: -1, text: 'Law-abiding adults should be able to own firearms for self-defense with few restrictions.' },
+      { axis: 'liberty', dir: +1, text: 'Seat belt and helmet laws are worth the limits they put on personal choice.' },
+      { axis: 'liberty', dir: -1, text: 'Encryption that even police can\u2019t break should stay legal.' },
+      { axis: 'liberty', dir: +1, text: 'Background checks should be required for all gun sales, including private sales.' },
+      { axis: 'liberty', dir: -1, text: 'People should be free to say offensive things without government penalty.' },
+
+      { axis: 'world',   dir: +1, text: 'The U.S. should accept more refugees fleeing war and persecution.' },
+      { axis: 'world',   dir: -1, text: 'The U.S. should bring most of its troops stationed overseas back home.' },
+      { axis: 'world',   dir: +1, text: 'Free trade agreements are good for American consumers and workers overall.' },
+      { axis: 'world',   dir: -1, text: 'The U.S. should stay out of conflicts that don\u2019t directly threaten Americans.' },
+      { axis: 'world',   dir: +1, text: 'International agreements on climate and health are worth joining, even if they limit U.S. choices.' },
+      { axis: 'world',   dir: -1, text: 'Tariffs on imported goods are a good way to bring manufacturing jobs home.' },
+      { axis: 'world',   dir: +1, text: 'Helping allies defend themselves makes the U.S. safer in the long run.' },
+      { axis: 'world',   dir: -1, text: 'The U.S. should reduce its funding of the United Nations.' },
+
+      { axis: 'power',   dir: -1, text: 'Cities and towns should decide their own zoning and housing rules.' },
+      { axis: 'power',   dir: +1, text: 'There should be one national standard for how federal elections are run.' },
+      { axis: 'power',   dir: -1, text: 'Education decisions are best made by local school boards, not Washington.' },
+      { axis: 'power',   dir: +1, text: 'A national minimum standard for school curriculum would help students.' },
+      { axis: 'power',   dir: -1, text: 'States should be able to opt out of federal programs they disagree with.' },
+      { axis: 'power',   dir: +1, text: 'Federal law should override state laws on issues that affect the whole country, like drug policy.' },
+      { axis: 'power',   dir: -1, text: 'Police policies should be set by local communities, not federal guidelines.' },
+      { axis: 'power',   dir: +1, text: 'Major disaster recovery should be led by the federal government, not left to states.' },
+    ];
+
+    // Quick: one statement each way per dimension (10). Standard: 20. Deep: 60.
+    const MODES = {
+      quick:    { label: 'Quick',     minutes: 2,  list: Object.keys(AXES).flatMap(k => [BASE_QUESTIONS.find(q => q.axis === k && q.dir > 0), BASE_QUESTIONS.find(q => q.axis === k && q.dir < 0)]) },
+      standard: { label: 'Standard',  minutes: 4,  list: BASE_QUESTIONS },
+      deep:     { label: 'Deep dive', minutes: 12, list: [...BASE_QUESTIONS, ...DEEP_EXTRA] },
+    };
+    let mode = MODES[new URLSearchParams(location.search).get('mode')] ? new URLSearchParams(location.search).get('mode') : 'standard';
+    let QUESTIONS = MODES[mode].list;
 
     const CHOICES = [
       { value: 2,    label: 'Strongly agree' },
@@ -244,7 +317,10 @@
     }
 
     // ── Storage (best effort; can throw in some contexts) ──────────────────
-    const STORE_KEY = 'civitas_values_quiz_v1';
+    // One saved quiz per mode (the standard key is unchanged from v1).
+    const keyFor = m => m === 'standard' ? 'civitas_values_quiz_v1' : `civitas_values_quiz_${m}_v1`;
+    let STORE_KEY = keyFor(mode);
+    function setMode(m) { mode = m; QUESTIONS = MODES[m].list; STORE_KEY = keyFor(m); }
     function save(state) { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
     function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; } }
     function clear() { try { localStorage.removeItem(STORE_KEY); } catch {} }
@@ -297,7 +373,7 @@
     function finish() {
       const res = score(answers);
       save({ answers, idx, done: true });
-      history.replaceState(null, '', `?r=${encodeResult(res)}`);
+      history.replaceState(null, '', `?m=${mode}&r=${encodeResult(res)}`);
       renderResults(res, false);
       saveToAccount(res);
     }
@@ -343,7 +419,7 @@
           <div class="track" role="img" aria-label="${axis.name}: ${v.text}">${r.value === null ? '' : `<span class="marker" style="left:${pct}%"></span>`}</div>
           <div class="poles"><span>${axis.poleA}</span><span>${axis.poleB}</span></div>
           <p class="axis-note">${v.note}</p>
-          ${r.answered != null ? `<p class="axis-answered">${r.answered} of 4 statements answered</p>` : ''}
+          ${r.answered != null ? `<p class="axis-answered">${r.answered} of ${QUESTIONS.filter(q => q.axis === key).length} statements answered</p>` : ''}
         </div>`;
       }).join('');
 
@@ -359,10 +435,21 @@
       }
       mirror += 'Neither party lines up with any one set of these answers. Compare them with how your own representatives actually vote, not how they campaign.';
       $('mirror').innerHTML = mirror;
+      $('resultsEyebrow').textContent = shared ? 'A shared result' : `Your results · ${MODES[mode].label} (${QUESTIONS.length} statements)`;
+      const deeper = document.getElementById('deeper');
+      if (deeper) deeper.remove();
+      if (!shared && mode !== 'deep') {
+        const next = mode === 'quick' ? 'standard' : 'deep';
+        $('mirror').insertAdjacentHTML('afterend', `<div class="deeper" id="deeper"><div><strong>Want a sharper picture?</strong>
+          <p>The ${MODES[next].label.toLowerCase()} version has ${MODES[next].list.length} statements (about ${MODES[next].minutes} minutes) and covers more ground on every dimension.</p></div>
+          <button class="btn" type="button" id="goDeeper">Go deeper →</button></div>`);
+        document.getElementById('goDeeper').addEventListener('click', () => { history.replaceState(null, '', location.pathname); begin(next); });
+      }
       show('results');
     }
 
-    $('startBtn').addEventListener('click', () => {
+    function begin(m) {
+      setMode(m);
       const saved = load();
       if (saved && !saved.done && Array.isArray(saved.answers) && saved.answers.length === QUESTIONS.length) {
         answers = saved.answers.slice();
@@ -373,7 +460,9 @@
       }
       show('quiz');
       renderQuestion();
-    });
+    }
+    $('startBtn').addEventListener('click', () => begin(mode));
+    $('modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) begin(b.dataset.mode); });
     $('nextBtn').addEventListener('click', next);
     $('backBtn').addEventListener('click', () => { if (idx > 0) { idx--; renderQuestion(); } });
     $('retakeBtn').addEventListener('click', () => {
@@ -401,7 +490,9 @@
 
     // Boot: a ?r= link shows that result; otherwise show the intro.
     (function boot() {
-      const r = new URLSearchParams(location.search).get('r');
+      const bp = new URLSearchParams(location.search);
+      if (MODES[bp.get('m')]) setMode(bp.get('m'));
+      const r = bp.get('r');
       const decoded = r ? decodeResult(r) : null;
       if (decoded) {
         const saved = load();
@@ -409,14 +500,20 @@
         renderResults(decoded, !own);
         return;
       }
-      const saved = load();
-      if (saved && !saved.done && saved.answers?.some(a => a !== UNANSWERED)) {
-        $('startBtn').textContent = 'Continue where you left off';
+      // Mark modes with unfinished progress.
+      for (const m of Object.keys(MODES)) {
+        let st = null; try { st = JSON.parse(localStorage.getItem(keyFor(m)) || 'null'); } catch {}
+        if (st && !st.done && st.answers?.some(a => a !== UNANSWERED)) {
+          const b = document.querySelector(`[data-mode="${m}"] .m-meta`);
+          if (b) b.textContent += ' · continue where you left off';
+        }
       }
+      // /quiz.html?mode=quick (e.g. from a homepage search) starts right away.
+      if (MODES[bp.get('mode')]) begin(bp.get('mode'));
     })();
 
     // Exposed for tests.
-    window.__quiz = { score, verdict, encodeResult, decodeResult, AXES, QUESTIONS };
+    window.__quiz = { score, verdict, encodeResult, decodeResult, AXES, MODES, get QUESTIONS() { return QUESTIONS; }, setMode };
   </script>
 </body>
 </html>

@@ -171,7 +171,8 @@
     $('cases').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('[data-docket]'); if (c) openCase(c.dataset.docket); } });
 
     async function openCase(docket) {
-      if (window.CivitasMeter && !CivitasMeter.use(`case:${term}-${docket}`)) return;
+      // Past the free looks: still open the case, without the vote breakdown.
+      const walled = !!(window.CivitasMeter && !CivitasMeter.use(`case:${term}-${docket}`));
       $('overlay').hidden = false;
       document.body.style.overflow = 'hidden';
       $('drawer').innerHTML = '<button class="close" type="button" data-close>Close</button><p style="margin-top:20px;color:var(--muted)">Loading case…</p>';
@@ -193,11 +194,11 @@
         ${parties}
         ${d ? `<h4>The ruling: ${esc(`${d.majority}–${d.minority}`)}${d.winningParty ? ` for ${esc(d.winningParty)}` : ''}</h4>
           ${c.conclusion ? `<p>${esc(c.conclusion)}</p>` : ''}
-          <h4>How each justice voted</h4>
+          ${walled ? CivitasMeter.lockCardHTML('how each justice voted, and who wrote which opinion') : `<h4>How each justice voted</h4>
           <div class="votes">
             <div class="vcol maj"><h5>Majority (${maj.length})</h5><ul>${maj.map(voter).join('')}</ul></div>
             <div class="vcol min"><h5>Dissent (${min.length})</h5><ul>${min.length ? min.map(voter).join('') : '<li class="op">None. The decision was unanimous.</li>'}</ul></div>
-          </div>` : c.status === 'argued' ? '<h4>Status</h4><p>The justices have heard arguments and are deciding. Decisions usually come out within a few months, and most are announced by the end of June.</p>' : '<h4>Status</h4><p>The Court has agreed to hear this case. Arguments haven\'t happened yet.</p>'}
+          </div>`}` : c.status === 'argued' ? '<h4>Status</h4><p>The justices have heard arguments and are deciding. Decisions usually come out within a few months, and most are announced by the end of June.</p>' : '<h4>Status</h4><p>The Court has agreed to hear this case. Arguments haven\'t happened yet.</p>'}
         <p class="src">Read more: <a href="${esc(c.oyezUrl)}" target="_blank" rel="noopener">Oyez</a>${c.justiaUrl ? ` · <a href="${esc(c.justiaUrl)}" target="_blank" rel="noopener">Justia</a>` : ''} · <a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/${encodeURIComponent(c.docket)}.html" target="_blank" rel="noopener">Official docket</a></p>`;
       $('drawer').querySelector('[data-close]').focus();
     }
