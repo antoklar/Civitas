@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>State Spending Over Time — Education, Welfare, Highways, Prisons and Homelessness by State | Civitas</title>
+  <meta name="description" content="Charts of what each state government spends on, year by year since 1992, compared side by side, with homelessness counts since 2007. Official Census and HUD data." />
+  <link rel="canonical" href="https://www.civitasus.com/spending.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="State Spending Over Time | Civitas" />
+  <meta property="og:description" content="What each state spends on, year by year since 1992, side by side. Official Census and HUD data." />
+  <meta property="og:url" content="https://www.civitasus.com/spending.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="/nav.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff;
+            --s1:#257de0; --s2:#f47230; --ref:#8c8479; --grid:#ebe6dc; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:900px; margin:0 auto; padding:28px 24px 100px; }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:10px; }
+    .eyebrow a { color:inherit; text-decoration:none; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.9rem,5vw,2.8rem); line-height:1.05; margin-bottom:10px; }
+    h1 em { color:var(--accent); }
+    .lede { color:var(--muted); font-size:1rem; margin-bottom:26px; }
+    h2 { font-family:'DM Serif Display',serif; font-size:1.45rem; margin:0 0 4px; }
+    .sub { color:var(--muted); font-size:.84rem; margin-bottom:14px; }
+    section { margin-bottom:48px; }
+    .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
+    select { font:inherit; font-size:.9rem; padding:7px 10px; border:1px solid var(--ink); background:var(--card); border-radius:2px; }
+    .vs { color:var(--muted); font-size:.85rem; }
+    .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+    .seg { display:inline-flex; border:1px solid var(--ink); border-radius:2px; overflow:hidden; margin-left:auto; }
+    .seg button { font:inherit; font-size:.8rem; padding:7px 11px; border:0; background:var(--card); cursor:pointer; color:var(--ink); }
+    .seg button + button { border-left:1px solid var(--ink); }
+    .seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+    .chip { font:inherit; font-size:.8rem; padding:6px 11px; border:1px solid var(--border); background:var(--card); border-radius:999px; cursor:pointer; color:var(--ink); }
+    .chip[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-light); color:var(--accent); font-weight:600; }
+    .chart { position:relative; background:var(--card); border:1px solid var(--border); border-radius:2px; padding:14px 10px 6px; }
+    .chart svg { display:block; width:100%; height:auto; overflow:visible; }
+    .chart .tick { font-size:11px; fill:var(--muted); font-family:'DM Sans',sans-serif; }
+    .chart .end { font-size:12px; font-weight:600; fill:var(--ink); font-family:'DM Sans',sans-serif; }
+    .tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--paper); font-size:.78rem; line-height:1.5; padding:8px 10px; border-radius:3px; white-space:nowrap; opacity:0; transition:opacity .1s; z-index:2; }
+    .tip b { font-weight:600; }
+    .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:.8rem; color:var(--ink); margin:10px 4px 2px; }
+    .legend .dash { display:inline-block; width:16px; border-top:2px dashed var(--ref); vertical-align:middle; margin-right:5px; }
+    .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:12px; }
+    .tile { background:var(--card); border:1px solid var(--border); padding:12px 14px; border-radius:2px; }
+    .tile-num { font-family:'DM Serif Display',serif; font-size:1.55rem; }
+    .tile-label { font-size:.72rem; color:var(--muted); margin-top:2px; }
+    .note { border-left:3px solid var(--gold); padding:10px 14px; background:var(--cream); font-size:.84rem; line-height:1.6; margin-top:14px; }
+    .note a, .src a { color:var(--accent); }
+    details { margin-top:10px; font-size:.82rem; }
+    summary { cursor:pointer; color:var(--muted); }
+    .tbl { overflow-x:auto; margin-top:8px; }
+    table { border-collapse:collapse; font-size:.8rem; font-variant-numeric:tabular-nums; }
+    th, td { padding:4px 10px; border-bottom:1px solid var(--border); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    .src { font-size:.74rem; color:var(--muted); line-height:1.6; margin-top:8px; }
+    .empty { padding:40px; text-align:center; color:var(--muted); font-size:.9rem; }
+    @media (max-width:600px) { .seg { margin-left:0; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow"><a href="/money.html">Follow the money</a> · Over time</div>
+  <h1>Where state money goes, <em>year after year</em></h1>
+  <p class="lede">Pick a state, compare another, pick what to track.</p>
+
+  <section>
+    <div class="controls">
+      <span class="swatch" style="background:var(--s1)"></span><select id="stA" aria-label="State"></select>
+      <span class="vs">vs</span>
+      <span class="swatch" style="background:var(--s2)"></span><select id="stB" aria-label="Compare with"></select>
+      <div class="seg" role="group" aria-label="Show as">
+        <button data-view="dollars" aria-pressed="true">$ per year</button>
+        <button data-view="growth" aria-pressed="false">Growth</button>
+        <button data-view="share" aria-pressed="false">% of budget</button>
+      </div>
+    </div>
+    <div class="chips" id="cats" role="group" aria-label="Spending category"></div>
+    <div class="chart" id="spendChart"><div class="empty">Loading…</div></div>
+    <div class="tiles" id="spendTiles"></div>
+    <details><summary>See the numbers</summary><div class="tbl" id="spendTable"></div></details>
+    <p class="src" id="spendSrc"></p>
+  </section>
+
+  <section>
+    <h2>Homelessness</h2>
+    <p class="sub">People counted on one night each January.</p>
+    <div class="chart" id="pitChart"><div class="empty">Loading…</div></div>
+    <div class="tiles" id="pitTiles"></div>
+    <div id="pitNotes"></div>
+    <details><summary>See the numbers</summary><div class="tbl" id="pitTable"></div></details>
+    <p class="src">Source: <a href="https://www.huduser.gov/portal/datasets/ahar.html" target="_blank" rel="noopener">HUD Annual Homelessness Assessment Report, Point-in-Time counts</a>. 2021 is left blank because most areas skipped the street count that year.</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const NAMES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+  // Census "general expenditure by function" categories. Public welfare
+  // includes Medicaid and cash assistance; Census has no separate housing
+  // or homelessness line at the state level.
+  const CATS = [
+    ['general', 'Everything'],
+    ['education', 'Education'],
+    ['welfare', 'Public welfare & Medicaid'],
+    ['healthHosp', 'Health & hospitals'],
+    ['highways', 'Highways'],
+    ['safety', 'Police & prisons'],
+    ['admin', 'Running government'],
+    ['interest', 'Interest on debt'],
+    ['taxes', 'Taxes collected'],
+  ];
+  const COMBOS = { healthHosp: ['health', 'hospitals'], safety: ['police', 'correction'] };
+  // Consumer Price Index (CPI-U, U.S. city average, annual average), BLS series CUUR0000SA0.
+  const CPI = {1992:140.3,1993:144.5,1994:148.2,1995:152.4,1996:156.9,1997:160.5,1998:163.0,1999:166.6,2000:172.2,2001:177.1,2002:179.9,2003:184.0,2004:188.9,2005:195.3,2006:201.6,2007:207.342,2008:215.303,2009:214.537,2010:218.056,2011:224.939,2012:229.594,2013:232.957,2014:236.736,2015:237.017,2016:240.007,2017:245.120,2018:251.107,2019:255.657,2020:258.811,2021:270.970,2022:292.655,2023:304.702,2024:313.689};
+
+  const q = new URLSearchParams(location.search);
+  const state = {
+    a: (q.get('state') || 'TX').toUpperCase(),
+    b: (q.get('vs') || (q.get('state') && q.get('state').toUpperCase() !== 'CA' ? 'CA' : (q.get('state') ? '' : 'CA'))).toUpperCase(),
+    cat: q.get('cat') || 'welfare',
+    view: q.get('view') || 'dollars',
+  };
+  if (!NAMES[state.a]) state.a = 'TX';
+  if (state.b && !NAMES[state.b]) state.b = '';
+  if (!CATS.some(c => c[0] === state.cat)) state.cat = 'welfare';
+  if (!['dollars', 'growth', 'share'].includes(state.view)) state.view = 'dollars';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let FIN = null, PIT = null;
+  const extra = {}; // state -> {key: {year: millions}} from /api/money?op=trends (2019+)
+
+  // ---------- data ----------
+  function rawSeries(st, key) {
+    const s = FIN.states[st]; if (!s) return {};
+    const out = {};
+    const keys = COMBOS[key] || [key];
+    FIN.years.forEach((y, i) => {
+      let sum = 0, ok = true;
+      for (const k of keys) { const v = s[k] && s[k][i]; if (v == null) { ok = false; break; } sum += v; }
+      if (ok) out[y] = sum;
+    });
+    const x = extra[st];
+    if (x) {
+      const last = FIN.years[FIN.years.length - 1];
+      const years = new Set(keys.flatMap(k => Object.keys(x[k] || {})).map(Number));
+      for (const y of [...years].sort()) {
+        if (y <= last) continue;
+        let sum = 0, ok = true;
+        for (const k of keys) { const v = x[k] && x[k][y]; if (v == null) { ok = false; break; } sum += v; }
+        // Guard against a mislabeled Census row: skip values far off the last archived year.
+        const base = out[last];
+        if (ok && (!base || (sum / base > 0.4 && sum / base < 4))) out[y] = sum;
+      }
+    }
+    return out;
+  }
+  function series(st, key, view) {
+    const raw = rawSeries(st, key);
+    const years = Object.keys(raw).map(Number).sort((a, b) => a - b);
+    if (view === 'share') {
+      const gen = rawSeries(st, 'general');
+      const o = {}; years.forEach(y => { if (gen[y]) o[y] = raw[y] / gen[y] * 100; }); return o;
+    }
+    if (view === 'growth') {
+      const base = raw[years[0]]; const o = {};
+      years.forEach(y => { o[y] = raw[y] / base; }); return o;
+    }
+    return raw;
+  }
+
+  // ---------- formatting ----------
+  const fmtMoney = m => m === 0 ? '$0' : m >= 1000 ? `$${+(m / 1000).toFixed(m >= 100000 ? 0 : 1)}B` : `$${Math.round(m)}M`;
+  const fmtFor = view => view === 'share' ? v => `${v.toFixed(1)}%` : view === 'growth' ? v => `${v.toFixed(1)}×` : fmtMoney;
+  const fmtPeople = n => n >= 1000 ? `${+(n / 1000).toFixed(n >= 100000 ? 0 : 1)}K` : String(n);
+
+  function niceTicks(max, min = 0, count = 5) {
+    const span = max - min || 1;
+    const step0 = span / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const t = []; for (let v = lo; v <= hi + step / 2; v += step) t.push(+v.toFixed(10)); return t;
+  }
+
+  // ---------- one-axis line chart with hover crosshair ----------
+  function lineChart(el, { years, lines, ref, fmt, fromZero = true }) {
+    const W = Math.max(300, Math.round(el.clientWidth - 20)) || 760, small = W < 520;
+    const H = small ? 230 : 320, L = small ? 46 : 56, R = small ? 36 : 96, T = 10, B = 28;
+    const all = lines.flatMap(l => years.map(y => l.values[y])).concat(ref ? years.map(y => ref.values[y]) : []).filter(v => v != null);
+    if (!all.length) { el.innerHTML = '<div class="empty">No data for this pick.</div>'; return; }
+    const ticks = niceTicks(Math.max(...all), fromZero ? 0 : Math.min(...all));
+    const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const x = y => L + (years.length === 1 ? 0 : (y - years[0]) / (years[years.length - 1] - years[0]) * (W - L - R));
+    const yy = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const path = vals => { let d = '', pen = false; for (const y of years) { const v = vals[y]; if (v == null) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${x(y).toFixed(1)},${yy(v).toFixed(1)}`; pen = true; } return d; };
+    const span = years[years.length - 1] - years[0];
+    const every = small ? (span > 24 ? 10 : span > 10 ? 6 : 3) : (span > 24 ? 5 : span > 10 ? 3 : 2);
+    const xt = years.filter(y => (y - years[0]) % every === 0);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(lines.map(l => l.name).join(' and '))} over time">`;
+    svg += ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${yy(t)}" y2="${yy(t)}" stroke="var(--grid)"/><text class="tick" x="${L - 8}" y="${yy(t) + 4}" text-anchor="end">${esc(fmt(t))}</text>`).join('');
+    svg += xt.map(y => `<text class="tick" x="${x(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`).join('');
+    if (ref) svg += `<path d="${path(ref.values)}" fill="none" stroke="var(--ref)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    // Direct labels at line ends, nudged apart if they'd collide.
+    const ends = lines.concat(ref ? [{ ...ref, color: 'var(--ref)' }] : []).map(l => {
+      const ly = [...years].reverse().find(y => l.values[y] != null); return ly == null ? null : { l, ly, py: yy(l.values[ly]) };
+    }).filter(Boolean).sort((a, b) => a.py - b.py);
+    for (let i = 1; i < ends.length; i++) if (ends[i].py - ends[i - 1].py < 15) ends[i].py = ends[i - 1].py + 15;
+    for (const l of lines) svg += `<path d="${path(l.values)}" fill="none" stroke="${l.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for (const e of ends) {
+      svg += `<circle cx="${x(e.ly)}" cy="${yy(e.l.values[e.ly])}" r="4" fill="${e.l.color}" stroke="#fff" stroke-width="2"/>`;
+      svg += `<text class="end" x="${x(e.ly) + 9}" y="${e.py + 4}">${esc(e.l.short || e.l.name)}</text>`;
+    }
+    svg += `<line class="xh" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".35" visibility="hidden"/>`;
+    svg += lines.map((l, i) => `<circle class="hd" data-i="${i}" r="5" fill="${l.color}" stroke="#fff" stroke-width="2" visibility="hidden"/>`).join('');
+    svg += `<rect class="hit" x="${L - 10}" y="0" width="${W - L - R + 20}" height="${H}" fill="transparent"/></svg>`;
+    el.innerHTML = svg + '<div class="tip"></div>' + legendHTML(lines, ref);
+    const s = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = s.querySelector('.xh'), dots = s.querySelectorAll('.hd');
+    const move = ev => {
+      const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W;
+      const yr = years.reduce((best, y) => Math.abs(x(y) - px) < Math.abs(x(best) - px) ? y : best, years[0]);
+      xh.setAttribute('x1', x(yr)); xh.setAttribute('x2', x(yr)); xh.setAttribute('visibility', 'visible');
+      const rows = lines.map((l, i) => {
+        const v = l.values[yr]; const d = dots[i];
+        if (v == null) { d.setAttribute('visibility', 'hidden'); return `<span class="swatch" style="background:${l.color}"></span>${esc(l.name)}: <b>—</b>`; }
+        d.setAttribute('cx', x(yr)); d.setAttribute('cy', yy(v)); d.setAttribute('visibility', 'visible');
+        return `<span class="swatch" style="background:${l.color}"></span>${esc(l.name)}: <b>${esc(fmt(v))}</b>${l.extra ? esc(l.extra(yr)) : ''}`;
+      });
+      if (ref && ref.values[yr] != null) rows.push(`${esc(ref.name)}: <b>${esc(fmt(ref.values[yr]))}</b>`);
+      tip.innerHTML = `<b>${yr}</b><br>${rows.join('<br>')}`;
+      tip.style.opacity = 1;
+      const cw = el.clientWidth, tx = x(yr) / W * r.width + 10;
+      tip.style.left = `${Math.min(tx + 14, cw - tip.offsetWidth - 6)}px`; tip.style.top = '18px';
+      if (tx + 14 + tip.offsetWidth > cw) tip.style.left = `${Math.max(6, tx - tip.offsetWidth - 14)}px`;
+    };
+    const leave = () => { tip.style.opacity = 0; xh.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); };
+    const hit = s.querySelector('.hit');
+    hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', leave);
+  }
+  function legendHTML(lines, ref) {
+    if (lines.length < 2 && !ref) return '';
+    return `<div class="legend">${lines.map(l => `<span><span class="swatch" style="background:${l.color}"></span>${esc(l.name)}</span>`).join('')}${ref ? `<span><span class="dash"></span>${esc(ref.name)}</span>` : ''}</div>`;
+  }
+  function tableHTML(years, cols, fmt) {
+    return `<table><thead><tr><th>Year</th>${cols.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${
+      years.map(y => `<tr><td>${y}</td>${cols.map(c => `<td>${c.values[y] == null ? '—' : esc(fmt(c.values[y]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
+  // ---------- spending ----------
+  function picked() { return [state.a, state.b].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i); }
+  function renderSpending() {
+    const sts = picked(), colors = ['var(--s1)', 'var(--s2)'];
+    const catName = CATS.find(c => c[0] === state.cat)[1];
+    const view = state.cat === 'general' && state.view === 'share' ? 'dollars' : state.view;
+    const lines = sts.map((st, i) => ({ name: NAMES[st], short: st, color: colors[i], values: series(st, state.cat, view) }));
+    const years = [...new Set(lines.flatMap(l => Object.keys(l.values).map(Number)))].sort((a, b) => a - b);
+    const fmt = fmtFor(view);
+    let ref = null;
+    if (view === 'growth' && years.length) {
+      const b = CPI[years[0]]; ref = { name: 'Prices (inflation)', short: 'Prices', values: {} };
+      years.forEach(y => { if (CPI[y]) ref.values[y] = CPI[y] / b; });
+    }
+    lineChart(document.getElementById('spendChart'), { years, lines, ref, fmt, fromZero: view !== 'growth' });
+    // Tiles: one plain number per state.
+    const tiles = lines.map(l => {
+      const ys = Object.keys(l.values).map(Number).sort((a, b) => a - b); if (!ys.length) return '';
+      const raw = rawSeries(sts[lines.indexOf(l)], state.cat);
+      const first = ys[0], last = ys[ys.length - 1], mult = raw[last] / raw[first];
+      return `<div class="tile"><div class="tile-num">${fmtMoney(raw[last])}</div><div class="tile-label"><span class="swatch" style="background:${l.color}"></span>${esc(NAMES[sts[lines.indexOf(l)]])} · ${esc(catName)}, ${last}</div></div>`
+        + `<div class="tile"><div class="tile-num">${mult.toFixed(1)}×</div><div class="tile-label">${esc(NAMES[sts[lines.indexOf(l)]])} · growth since ${first}</div></div>`;
+    });
+    if (years.length && CPI[years[0]] && CPI[years[years.length - 1]]) {
+      tiles.push(`<div class="tile"><div class="tile-num">${(CPI[years[years.length - 1]] / CPI[years[0]]).toFixed(1)}×</div><div class="tile-label">Prices · growth since ${years[0]}</div></div>`);
+    }
+    document.getElementById('spendTiles').innerHTML = tiles.join('');
+    document.getElementById('spendTable').innerHTML = tableHTML(years, lines, fmt);
+    const lastYear = years[years.length - 1];
+    document.getElementById('spendSrc').innerHTML = `Source: <a href="https://www.census.gov/programs-surveys/state.html" target="_blank" rel="noopener">U.S. Census Bureau, Annual Survey of State Government Finances</a> (state government only, not cities or counties). Dollars are not adjusted for inflation or population; use <b>Growth</b> to compare with prices. ${lastYear && lastYear <= 2018 ? 'Years after 2018 are on the way. ' : ''}1998 is missing from the archived files.`;
+    const u = new URL(location.href);
+    u.searchParams.set('state', state.a); state.b ? u.searchParams.set('vs', state.b) : u.searchParams.delete('vs');
+    u.searchParams.set('cat', state.cat); u.searchParams.set('view', state.view);
+    history.replaceState(null, '', u);
+  }
+
+  // ---------- homelessness ----------
+  function renderPit() {
+    const sts = picked(), colors = ['var(--s1)', 'var(--s2)'];
+    const lines = sts.map((st, i) => {
+      const rows = PIT.states[st] || []; const values = {}, uns = {};
+      rows.forEach(([y, t, u]) => { if (t != null) values[y] = t; if (u != null) uns[y] = u; });
+      return { name: NAMES[st], short: st, color: colors[i], values, extra: y => uns[y] != null ? ` (${fmtPeople(uns[y])} unsheltered)` : '' };
+    });
+    const years = [...new Set(sts.flatMap(st => (PIT.states[st] || []).map(r => r[0])))].sort((a, b) => a - b);
+    lineChart(document.getElementById('pitChart'), { years, lines, fmt: fmtPeople });
+    document.getElementById('pitTiles').innerHTML = lines.map(l => {
+      const ys = Object.keys(l.values).map(Number).sort((a, b) => a - b); if (!ys.length) return '';
+      const f = ys[0], z = ys[ys.length - 1], ch = (l.values[z] / l.values[f] - 1) * 100;
+      return `<div class="tile"><div class="tile-num">${l.values[z].toLocaleString()}</div><div class="tile-label"><span class="swatch" style="background:${l.color}"></span>${esc(l.name)}, ${z}</div></div>`
+        + `<div class="tile"><div class="tile-num">${ch >= 0 ? '+' : ''}${ch.toFixed(0)}%</div><div class="tile-label">${esc(l.name)} · change since ${f}</div></div>`;
+    }).join('');
+    document.getElementById('pitTable').innerHTML = tableHTML(years, lines, n => n.toLocaleString());
+    // Official audit findings, shown only for the state they cover.
+    const notes = [];
+    if (sts.includes('CA')) notes.push(`<div class="note"><b>California State Auditor, April 2024:</b> the state put about $24 billion into 30+ homelessness and housing programs from 2018–19 through 2022–23, and did not consistently track whether they worked. <a href="https://www.auditor.ca.gov/reports/2023-102-1/" target="_blank" rel="noopener">Read the audit</a></div>`);
+    document.getElementById('pitNotes').innerHTML = notes.join('');
+  }
+
+  function renderAll() { renderSpending(); renderPit(); }
+  let lastW = innerWidth, rt;
+  addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) < 40 || !FIN) return; lastW = innerWidth; clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+
+  // ---------- controls ----------
+  function fillSelect(sel, val, allowNone) {
+    sel.innerHTML = (allowNone ? '<option value="">— none —</option>' : '') + Object.entries(NAMES).filter(([k]) => k !== 'DC').map(([k, n]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  const selA = document.getElementById('stA'), selB = document.getElementById('stB');
+  fillSelect(selA, state.a, false); fillSelect(selB, state.b, true);
+  selA.addEventListener('change', () => { state.a = selA.value; loadExtra(state.a); renderAll(); });
+  selB.addEventListener('change', () => { state.b = selB.value; if (state.b) loadExtra(state.b); renderAll(); });
+  const cats = document.getElementById('cats');
+  cats.innerHTML = CATS.map(([k, n]) => `<button class="chip" data-cat="${k}" aria-pressed="${k === state.cat}">${esc(n)}</button>`).join('');
+  cats.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    state.cat = b.dataset.cat; cats.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); renderSpending();
+  });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    state.view = b.dataset.view; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSpending();
+  }));
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.view === state.view));
+
+  // Newer years (2019+) come from the Census API when the site has a key.
+  const asked = new Set();
+  function loadExtra(st) {
+    if (!st || asked.has(st)) return; asked.add(st);
+    fetch(`/api/money?op=trends&state=${st}`).then(r => r.ok ? r.json() : null).then(j => {
+      if (j && j.available && j.series && Object.keys(j.series).length) { extra[st] = j.series; if (FIN) renderSpending(); }
+    }).catch(() => {});
+  }
+
+  Promise.all([
+    fetch('/data/state-finance.json').then(r => r.json()),
+    fetch('/data/homeless-pit.json').then(r => r.json()),
+  ]).then(([f, p]) => { FIN = f; PIT = p; renderAll(); picked().forEach(loadExtra); })
+    .catch(() => { document.getElementById('spendChart').innerHTML = '<div class="empty">Couldn’t load the data. Try again in a moment.</div>'; });
+})();
+</script>
+</body>
+</html>

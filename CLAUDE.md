@@ -30,7 +30,11 @@ engage locally. Owner: Anthony (antoklar).
   adding one, see if it fits an existing router:
   - `api/bills.js` routes `?op=feed|search|detail|positions|plain|auth`;
     `vercel.json` rewrites the old URLs to it.
-  - `api/money.js` routes `?op=agencies|geography` (USAspending).
+  - `api/money.js` routes `?op=agencies|geography` (USAspending) and
+    `?op=trends` (Census state finances 2019+, needs `CENSUS_API_KEY`).
+    Older years ship as `public/data/state-finance.json`, built by
+    `scripts/build-state-finance.py`; HUD homelessness counts are
+    `public/data/homeless-pit.json`.
   - `api/courts.js` routes `?op=term|case|justices` (Supreme Court via Oyez;
     the justices roster is hardcoded from supremecourt.gov and must be
     updated by hand when the bench changes; never expose Oyez's ideology).
