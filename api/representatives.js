@@ -65,6 +65,9 @@ async function geocode(address) {
   const state = firstLayerMatching(geo, /^states$/i);
   const cd    = firstLayerMatching(geo, /congressional district/i);
   const place  = firstLayerMatching(geo, /incorporated places/i);
+  // Unincorporated communities (e.g. The Woodlands, TX, often mailed as
+  // "Spring") are Census Designated Places, not incorporated places.
+  const cdp    = firstLayerMatching(geo, /census designated places/i);
   const county = firstLayerMatching(geo, /^counties$/i);
   const comp  = match.addressComponents || {};
 
@@ -79,12 +82,14 @@ async function geocode(address) {
     // suffix ("Round Rock city", "Williamson County").
     placeName: place?.BASENAME || '',
     countyName: county?.BASENAME ? `${county.BASENAME} County` : '',
+    communityName: cdp?.BASENAME || '',
   };
 }
 
 // ── Local: Supabase local_officials (public read via RLS) ─────────────────────
-// Looks up city officials by incorporated place and county officials by county
-// name. A failed lookup returns [] so federal and state results still go out.
+// Looks up city officials by incorporated place, township officials (e.g.
+// The Woodlands Township) by Census Designated Place, and county officials by
+// county name. A failed lookup returns [] so federal and state results still go out.
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mhcupdxtgvhmxnddshhd.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA';
 
@@ -106,11 +111,12 @@ async function queryLocal(stateAbbr, type, jurisdiction) {
 
 async function buildLocal(loc) {
   try {
-    const [city, county] = await Promise.all([
+    const [city, township, county] = await Promise.all([
       queryLocal(loc.stateAbbr, 'city', loc.placeName),
+      queryLocal(loc.stateAbbr, 'township', loc.communityName || loc.placeName),
       queryLocal(loc.stateAbbr, 'county', loc.countyName),
     ]);
-    return [...city, ...county];
+    return [...city, ...township, ...county];
   } catch (e) {
     console.error(`Local officials lookup failed: ${e.message}`);
     return [];
@@ -257,7 +263,7 @@ module.exports = async (req, res) => {
       location: {
         lat: loc.lat ?? null,
         lng: loc.lng ?? null,
-        place: loc.placeName || loc.city || '',
+        place: loc.placeName || loc.communityName || loc.city || '',
         county: loc.countyName || '',
         state: loc.stateAbbr || '',
       },

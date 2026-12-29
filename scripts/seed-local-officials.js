@@ -35,6 +35,8 @@ const base = {
   term_ends: null,
 };
 
+// The Woodlands Township (TX) rows live in supabase/migrations/0010_the_woodlands_township.sql.
+//
 // Williamson County (County Judge, Commissioners Precincts 1-4) is not seeded
 // yet. Status as of 2026-12-04:
 //
