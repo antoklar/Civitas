@@ -155,6 +155,22 @@
     .approx-note { font-size:.86rem; line-height:1.6; color:#3b3833; background:#faf8f3; border-left:3px solid #c9973a; padding:10px 14px; margin:0 0 18px; }
     .approx-note a { color:#b5371f; font-weight:600; }
     .guest-pitch { color:#6e6860; }
+
+    /* ── More for this area ── */
+    .sc-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; margin:6px 0 40px; }
+    .sc-card { display:flex; flex-direction:column; background:var(--card); border:1px solid var(--border); border-radius:4px; padding:18px 20px; text-decoration:none; color:var(--ink); transition:box-shadow .18s, transform .15s, border-color .15s; }
+    .sc-card:hover { border-color:var(--ink); box-shadow:0 6px 18px rgba(15,25,35,.08); transform:translateY(-1px); }
+    .sc-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .sc-icon { font-size:1.2rem; }
+    .sc-title { font-family:'DM Serif Display',serif; font-size:1.12rem; line-height:1.2; }
+    .sc-body { font-size:.88rem; line-height:1.6; color:#3b3833; flex:1; }
+    .sc-big { font-family:'DM Serif Display',serif; font-size:1.25rem; color:var(--ink); }
+    .sc-muted { color:var(--muted); font-size:.84rem; }
+    .sc-line { padding:4px 0; border-top:1px solid var(--border); font-size:.85rem; }
+    .sc-line:first-child { border-top:none; }
+    .sc-tag { display:inline-block; font-size:.62rem; letter-spacing:1px; font-weight:600; color:var(--accent); background:#f5ece9; padding:1px 6px; border-radius:2px; margin-right:6px; }
+    .sc-cta { margin-top:12px; font-size:.8rem; font-weight:600; color:var(--accent); letter-spacing:.3px; }
+    .static-card { cursor:default; }
   </style>
   <script src="/nav.js" defer></script>
 </head>
@@ -199,6 +215,7 @@
       <hr class="results-rule">
       <p class="approx-note" id="approxNote" hidden></p>
       <div id="repsContainer"></div>
+      <div id="showcase"></div>
     </div>
 
     <div class="empty-state" id="emptyState">
@@ -307,6 +324,93 @@
       lookupReps(full);
     }
 
+    // ── Local officials on the homepage ───────────────────────────────────
+    function localGroupHTML(rows) {
+      if (!rows.length) return '';
+      const card = r => {
+        const office = r.seat && r.seat !== r.office ? `${r.office} · ${r.seat}` : r.office;
+        const badge = r.party || ((r.jurisdiction_type === 'city' || r.jurisdiction_type === 'township') ? 'Nonpartisan office' : '');
+        return `<div class="rep-card static-card">
+          <div class="rep-avatar">${escapeHtml(String(r.name).split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join(''))}</div>
+          <div>
+            <div class="rep-name">${escapeHtml(r.name)}</div>
+            <div class="rep-office">${escapeHtml(office)}, ${escapeHtml(r.jurisdiction)}</div>
+            ${badge ? `<span class="rep-party-badge">${escapeHtml(badge)}</span>` : ''}
+            ${r.url ? `<div class="rep-links"><a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a></div>` : ''}
+          </div>
+        </div>`;
+      };
+      return `<div class="level-group">
+        <div class="level-header"><span class="level-label">Local</span><span class="level-line"></span><span class="level-count">${rows.length} official${rows.length !== 1 ? 's' : ''}</span></div>
+        ${rows.map(card).join('')}
+      </div>`;
+    }
+
+    // ── "More for this area": live previews of the rest of Civitas ────────
+    const fmtMoney = n => n == null ? '—' : n >= 1e12 ? `$${(n / 1e12).toFixed(2)}T` : n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString()}`;
+    const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    let showcaseSeq = 0;
+
+    function renderShowcase(data) {
+      const seq = ++showcaseSeq;
+      const loc = data.location || {};
+      const st = data.normalizedInput?.state || loc.state || '';
+      const area = data.areaLabel || loc.place || data.normalizedInput?.city || 'this area';
+      const places = [...new Set((data.local || []).map(r => r.jurisdiction).filter(Boolean))];
+      const issuesHref = loc.lat != null ? `/issues.html?lat=${(+loc.lat).toFixed(5)}&lng=${(+loc.lng).toFixed(5)}${loc.place ? `&place=${encodeURIComponent(loc.place)}` : ''}` : '/issues.html';
+      const card = (id, icon, title, href, cta) => `<a class="sc-card" id="${id}" href="${href}">
+          <div class="sc-head"><span class="sc-icon">${icon}</span><span class="sc-title">${title}</span></div>
+          <div class="sc-body"><span class="sc-muted">Loading…</span></div>
+          <div class="sc-cta">${cta} →</div></a>`;
+      document.getElementById('showcase').innerHTML = `
+        <div class="level-header" style="margin-top:8px"><span class="level-label">More for ${escapeHtml(area)}</span><span class="level-line"></span></div>
+        <div class="sc-grid">
+          ${card('scMoney', '💵', `Federal money in ${escapeHtml(st || 'your state')}`, `/money.html${st ? `?state=${st}` : ''}`, 'Follow the money')}
+          ${card('scIssues', '📍', 'Problems neighbors reported', issuesHref, 'See the issues map')}
+          ${card('scMeetings', '🗓️', 'Upcoming local meetings', places[0] ? `/calendar.html?place=${encodeURIComponent(places[0] + ', ' + (st || 'TX'))}` : '/calendar.html', 'Open the calendar')}
+          ${card('scBills', '📜', 'Moving in Congress now', '/ballot.html', 'Decode the bills')}
+          ${card('scCourts', '⚖️', 'Before the Supreme Court', '/courts.html', 'See the cases')}
+          <a class="sc-card" href="/quiz.html"><div class="sc-head"><span class="sc-icon">🪞</span><span class="sc-title">Where do you actually stand?</span></div>
+            <div class="sc-body">20 statements, five dimensions, no party labels. Then compare your answers with how your representatives really vote.</div>
+            <div class="sc-cta">Take the 4-minute quiz →</div></a>
+        </div>`;
+      const fill = (id, html) => { if (seq !== showcaseSeq) return; const el = document.querySelector(`#${id} .sc-body`); if (el) el.innerHTML = html; };
+      const fail = id => fill(id, '<span class="sc-muted">Tap to explore.</span>');
+
+      if (st) fetch(`/api/money?op=geography&state=${st}`).then(r => r.json()).then(d => {
+        if (!d.state) return fail('scMoney');
+        fill('scMoney', `<strong class="sc-big">${fmtMoney(d.state.amount)}</strong> in federal awards to ${escapeHtml(d.state.name)} last fiscal year. That's <strong>${fmtMoney(d.state.perCapita)}</strong> per resident, ${ordinal(d.state.rank)} of ${d.state.of} in total.`);
+      }).catch(() => fail('scMoney')); else fail('scMoney');
+
+      if (loc.lat != null) sb.from('issues').select('id,title,upvote_count', { count: 'exact' })
+        .gte('lat', loc.lat - 0.045).lte('lat', +loc.lat + 0.045).gte('lng', loc.lng - 0.055).lte('lng', +loc.lng + 0.055)
+        .in('status', ['open', 'acknowledged', 'in_progress']).order('upvote_count', { ascending: false }).limit(2)
+        .then(({ data: rows, count, error }) => {
+          if (error) return fail('scIssues');
+          fill('scIssues', count ? `<strong class="sc-big">${count}</strong> open report${count === 1 ? '' : 's'} within about 3 miles${rows?.[0] ? `, including "${escapeHtml(rows[0].title)}"` : ''}.` : 'No open reports nearby yet. Spot a pothole or a broken light? Report it with a photo in one tap.');
+        }); else fail('scIssues');
+
+      if (places.length) sb.from('civic_events').select('title,body_name,starts_at').in('jurisdiction', places)
+        .gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)
+        .then(({ data: ev, error }) => {
+          if (error) return fail('scMeetings');
+          const e = ev?.[0];
+          fill('scMeetings', e ? `Next: <strong>${escapeHtml(e.title)}</strong>, ${escapeHtml(e.body_name)}, ${new Date(e.starts_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}.` : `See when ${escapeHtml(places.join(' and '))} meet${places.length > 1 ? '' : 's'}, with agendas and add-to-calendar.`);
+        }); else fill('scMeetings', 'City council meetings, public hearings and town halls, with agendas and add-to-calendar.');
+
+      fetch('/api/bills-feed').then(r => r.json()).then(d => {
+        const b = (d.trending || []).slice(0, 2);
+        if (!b.length) return fail('scBills');
+        fill('scBills', b.map(x => `<div class="sc-line"><span class="sc-tag">${escapeHtml(x.type)} ${escapeHtml(x.number)}</span>${escapeHtml(x.title.length > 90 ? x.title.slice(0, 88) + '…' : x.title)}</div>`).join('') + '<div class="sc-muted" style="margin-top:6px">Plain-English summaries, both parties\' positions and who funds the sponsors.</div>');
+      }).catch(() => fail('scBills'));
+
+      fetch('/api/courts?op=term').then(r => r.json()).then(d => {
+        if (!d.counts) return fail('scCourts');
+        const next = (d.cases || []).find(c => c.status === 'argued');
+        fill('scCourts', `<strong class="sc-big">${d.counts.argued}</strong> cases argued and awaiting a decision, ${d.counts.granted} more coming up${next ? `, including <em>${escapeHtml(next.name)}</em>` : ''}. See how each justice votes.`);
+      }).catch(() => fail('scCourts'));
+    }
+
     function escapeHtml(t = '') { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
     async function lookupReps(address) {
@@ -382,7 +486,9 @@
             </div>
           `;
         }).join('');
+        repsContainer.insertAdjacentHTML('beforeend', localGroupHTML(data.local || []));
         showResults();
+        renderShowcase(data);
       } catch(err) {
         showError(`Couldn't find representatives for "${clean}". Please check the address and try again.`);
       } finally {
