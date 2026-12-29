@@ -18,7 +18,14 @@ KEYS={'total revenue':'revenue','taxes':'taxes','total taxes':'taxes','total exp
  'education':'education','public welfare':'welfare','hospitals':'hospitals','health':'health','highways':'highways',
  'police protection':'police','correction':'correction','natural resources':'natural','parks and recreation':'parks',
  'governmental administration':'admin','government administration':'admin','interest on general debt':'interest',
- 'other and unallocable':'other','insurance trust expenditure':'insurance','debt at end of fiscal year':'debt'}
+ 'other and unallocable':'other','insurance trust expenditure':'insurance','debt at end of fiscal year':'debt',
+ # Where general revenue comes from, and which taxes.
+ 'general revenue':'genrev','intergovernmental revenue':'intergov','current charge':'charges','current charges':'charges',
+ 'miscellaneous general revenue':'misc',
+ 'general sales':'sales','general sales and gross receipts taxes':'sales','selective sales':'selsales',
+ 'selective sales and gross receipts taxes':'selsales','license taxes':'license','individual income tax':'income',
+ 'individual income taxes':'income','individual income':'income','corporate income tax':'corp',
+ 'corporation net income taxes':'corp','corporation net income':'corp','other taxes':'othertax','all other taxes':'othertax'}
 def norm(s):
   s=str(s).strip().lower(); s=re.sub(r'\(\d\)','',s).strip(); s=re.sub(r'\s+',' ',s)
   s=s.replace('general expenditure, by function: - ','').replace('total expenditure - general expenditure','general expenditure')
@@ -74,6 +81,7 @@ for row in rows[2:]:
   for j,l in enumerate(labs):
     l2=norm(l.split(' - ')[-1]) if 'Function' in l else norm(l)
     k=KEYS.get(l2) if ('Function' in l or l2 in ('total revenue','total expenditure','debt at end of fiscal year')) else None
+    if l.strip().startswith('Total Revenue - General Revenue'): k=KEYS.get(norm(l.split(' - ')[-1]))
     if re.search(r'General Revenue - (Total )?Taxes$',l.strip()): k='taxes'
     if l.strip()=='Total Expenditure - General Expenditure': k='general'
     put(ab,k,2012,num(row[j]))
