@@ -874,20 +874,26 @@
     }
 
     async function init() {
+      const bioguideId = new URLSearchParams(window.location.search).get('bioguide');
       const stored = sessionStorage.getItem('civitas_selected_official');
       if (stored) {
         try {
           const data = JSON.parse(stored);
-          official = data.official;
-          office   = data.office;
-          renderAll();
-          return;
+          // Only trust the stored official when it matches the URL. Otherwise a
+          // link to rep B (bill sponsor, member directory, shared link) opened
+          // in a tab that last viewed rep A would render rep A.
+          const storedId = data.official?.bioguideId;
+          if (!bioguideId || storedId === bioguideId) {
+            official = data.official;
+            office   = data.office;
+            renderAll();
+            return;
+          }
         } catch {
           // fall through to bioguide/redirect handling below
         }
       }
 
-      const bioguideId = new URLSearchParams(window.location.search).get('bioguide');
       if (bioguideId) {
         const ok = await loadFromBioguide(bioguideId);
         if (ok) { renderAll(); return; }
