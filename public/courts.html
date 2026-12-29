@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Supreme Court — Cases, Decisions and How Each Justice Voted | Civitas</title>
+  <meta name="description" content="See every case before the U.S. Supreme Court this term, what each one asks, how it was decided, and how each justice voted, in plain language." />
+  <link rel="canonical" href="https://www.civitasus.com/courts.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="The Supreme Court | Civitas" />
+  <meta property="og:description" content="Every case this term, what it asks, how it was decided, and how each justice voted." />
+  <meta property="og:url" content="https://www.civitasus.com/courts.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="/nav.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; --green:#2f6f4f; --blue:#2a5585; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:980px; margin:0 auto; padding:34px 24px 90px; }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:10px; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(2rem,5vw,3rem); line-height:1.05; margin-bottom:12px; }
+    h1 em { color:var(--accent); }
+    .lede { font-size:1.02rem; line-height:1.7; color:var(--muted); font-weight:300; max-width:700px; margin-bottom:24px; }
+    .terms { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:26px; }
+    .terms button { font:inherit; font-size:.82rem; font-weight:600; padding:8px 14px; border:1px solid var(--border); background:var(--card); border-radius:2px; cursor:pointer; color:var(--ink); }
+    .terms button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+    .section-header { display:flex; align-items:center; gap:14px; margin:34px 0 14px; }
+    .section-label { font-size:.68rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:var(--muted); white-space:nowrap; }
+    .section-line { flex:1; height:1px; background:var(--border); }
+    .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:12px; flex-wrap:wrap; }
+    .tabs button { background:none; border:none; font:inherit; font-size:.86rem; font-weight:600; color:var(--muted); padding:10px 12px; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .tabs button.on { color:var(--accent); border-bottom-color:var(--accent); }
+    .tabs .n { font-weight:400; color:var(--muted); margin-left:4px; }
+    .case { background:var(--card); border:1px solid var(--border); border-radius:2px; padding:16px 18px; margin-bottom:10px; cursor:pointer; display:grid; grid-template-columns:1fr auto; gap:14px; }
+    .case:hover { border-color:var(--ink); }
+    .case-name { font-family:'DM Serif Display',serif; font-size:1.15rem; line-height:1.25; }
+    .case-meta { font-size:.78rem; color:var(--muted); margin-top:4px; }
+    .case-q { font-size:.88rem; line-height:1.55; margin-top:8px; color:#3b3833; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .split { text-align:center; min-width:70px; }
+    .split .n { font-family:'DM Serif Display',serif; font-size:1.6rem; line-height:1; }
+    .split .l { font-size:.62rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+    .pill { display:inline-block; font-size:.62rem; letter-spacing:1px; text-transform:uppercase; font-weight:600; padding:3px 7px; border-radius:2px; }
+    .p-granted { background:#f1ece2; color:var(--muted); } .p-argued { background:#e4eef8; color:var(--blue); } .p-decided { background:#e2f1e8; color:var(--green); }
+    .empty { background:var(--card); border:1px solid var(--border); padding:22px; color:var(--muted); line-height:1.6; }
+    .justices { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; }
+    .justice { background:var(--card); border:1px solid var(--border); border-radius:2px; padding:16px 18px; }
+    .justice h3 { font-family:'DM Serif Display',serif; font-size:1.15rem; font-weight:normal; }
+    .justice .role { font-size:.72rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+    .justice .bio { font-size:.82rem; color:var(--muted); margin-top:8px; line-height:1.5; }
+    .jstats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; border-top:1px solid var(--border); padding-top:10px; }
+    .jstats div { text-align:center; } .jstats .n { font-family:'DM Serif Display',serif; font-size:1.2rem; } .jstats .l { font-size:.6rem; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+    .bar { height:6px; background:#ece6db; border-radius:3px; margin-top:10px; overflow:hidden; } .bar span { display:block; height:100%; background:var(--accent); }
+    .note { font-size:.8rem; color:var(--muted); line-height:1.6; margin-top:12px; }
+    .note a, .src a { color:var(--accent); text-decoration:none; font-weight:500; }
+    /* Case detail */
+    .overlay { position:fixed; inset:0; background:rgba(15,25,35,.45); z-index:1100; display:flex; justify-content:flex-end; }
+    .drawer { background:var(--paper); width:min(720px,100%); height:100%; overflow:auto; padding:26px 28px 60px; box-shadow:-10px 0 30px rgba(0,0,0,.15); }
+    .drawer h2 { font-family:'DM Serif Display',serif; font-size:1.7rem; line-height:1.15; margin:8px 0 6px; }
+    .drawer h4 { font-size:.68rem; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); font-weight:600; margin:22px 0 8px; }
+    .drawer p { font-size:.93rem; line-height:1.7; white-space:pre-wrap; }
+    .close { background:none; border:1px solid var(--border); font:inherit; font-size:.8rem; padding:6px 12px; cursor:pointer; border-radius:2px; }
+    .votes { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    @media (max-width:600px) { .votes { grid-template-columns:1fr; } }
+    .vcol { background:var(--card); border:1px solid var(--border); padding:12px 14px; }
+    .vcol h5 { font-size:.7rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+    .vcol.maj h5 { color:var(--green); } .vcol.min h5 { color:#8a2d1a; }
+    .vcol li { list-style:none; font-size:.88rem; padding:4px 0; border-top:1px solid var(--border); }
+    .vcol li:first-of-type { border-top:none; }
+    .vcol .op { font-size:.74rem; color:var(--muted); }
+    .src { font-size:.78rem; color:var(--muted); margin-top:22px; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="eyebrow">The Judicial Branch</div>
+    <h1>The <em>Supreme Court</em>, case by case</h1>
+    <p class="lede">What's in front of the nation's highest court, what each case is really asking, how it was decided, and how every justice voted. Rulings here can matter as much as any law Congress passes.</p>
+
+    <div class="terms" id="terms"></div>
+
+    <div class="section-header"><span class="section-label">Cases this term</span><span class="section-line"></span></div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="argued" class="on">Argued, awaiting decision<span class="n" id="nArgued"></span></button>
+      <button type="button" data-tab="granted">Coming up for argument<span class="n" id="nGranted"></span></button>
+      <button type="button" data-tab="decided">Decided<span class="n" id="nDecided"></span></button>
+    </div>
+    <div id="cases"><div class="empty">Loading the Court's docket…</div></div>
+
+    <div class="section-header"><span class="section-label">The Justices</span><span class="section-line"></span></div>
+    <div class="justices" id="justices"><div class="empty">Loading…</div></div>
+    <p class="note" id="jnote"></p>
+
+    <p class="src">Case data: <a href="https://www.oyez.org" target="_blank" rel="noopener">Oyez</a> (Cornell LII, Justia, Chicago-Kent College of Law). Justices: <a href="https://www.supremecourt.gov/about/biographies.aspx" target="_blank" rel="noopener">supremecourt.gov</a>. Covers cases the Court hears in full; most emergency-docket orders aren't included.</p>
+  </div>
+
+  <div class="overlay" id="overlay" hidden><div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dName"></div></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const OPINION = { majority: 'Wrote the majority opinion', plurality: 'Wrote the plurality opinion', concurrence: 'Wrote a concurrence', 'special concurrence': 'Concurred in the judgment', dissent: 'Wrote a dissent', 'concurring in part, dissenting in part': 'Concurred in part, dissented in part' };
+
+    const params = new URLSearchParams(location.search);
+    let term = null, current = null, data = null, tab = 'argued';
+
+    async function loadTerm(t) {
+      $('cases').innerHTML = '<div class="empty">Loading the Court\'s docket…</div>';
+      $('justices').innerHTML = '<div class="empty">Loading…</div>';
+      try {
+        data = await fetch(`/api/courts?op=term${t ? `&term=${t}` : ''}`).then(r => r.json());
+        if (data.error) throw new Error(data.error);
+      } catch {
+        $('cases').innerHTML = '<div class="empty">Supreme Court data is unavailable right now. Try again in a few minutes.</div>';
+        $('justices').innerHTML = '';
+        return;
+      }
+      term = data.term; current = data.currentTerm;
+      renderTerms();
+      $('nArgued').textContent = `(${data.counts.argued})`;
+      $('nGranted').textContent = `(${data.counts.granted})`;
+      $('nDecided').textContent = `(${data.counts.decided})`;
+      // Land on the most useful tab for this term.
+      tab = params.get('tab') || (data.counts.argued ? 'argued' : data.counts.decided ? 'decided' : 'granted');
+      setTab(tab);
+      loadJustices();
+      const want = params.get('case');
+      if (want) { openCase(want); params.delete('case'); }
+    }
+
+    function renderTerms() {
+      const label = t => `${t}–${String((t + 1) % 100).padStart(2, '0')}`;
+      $('terms').innerHTML = [current, current - 1].map(t => `<button type="button" data-term="${t}" class="${t === term ? 'on' : ''}">${t === current ? 'This term' : 'Last term'} (${label(t)})</button>`).join('');
+    }
+    $('terms').addEventListener('click', e => { const b = e.target.closest('[data-term]'); if (b) { params.delete('tab'); loadTerm(Number(b.dataset.term)); } });
+
+    function setTab(t) {
+      tab = t;
+      [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+      const list = data.cases.filter(c => c.status === t);
+      if (!list.length) {
+        const msg = { argued: 'No argued cases are waiting on a decision right now.', granted: 'No cases are scheduled for argument right now.', decided: 'No cases have been decided yet this term. Most decisions come out between January and June.' }[t];
+        $('cases').innerHTML = `<div class="empty">${msg}</div>`;
+        return;
+      }
+      $('cases').innerHTML = list.map(c => {
+        const when = c.status === 'decided' ? `Decided ${fmt(c.dates.decided)}` : c.status === 'argued' ? `Argued ${fmt(c.dates.argued)}` : c.dates.granted ? `Accepted ${fmt(c.dates.granted)}` : 'Accepted for review';
+        const side = c.status === 'decided'
+          ? `<div class="split"><div class="n">${esc(c.split || '—')}</div><div class="l">vote</div></div>`
+          : `<div class="split"><span class="pill p-${c.status}">${c.status === 'argued' ? 'Pending' : 'Upcoming'}</span></div>`;
+        return `<div class="case" data-docket="${esc(c.docket)}" tabindex="0" role="button">
+          <div>
+            <div class="case-name">${esc(c.name)}</div>
+            <div class="case-meta">No. ${esc(c.docket)} · ${when}${c.winningParty ? ` · Ruled for ${esc(c.winningParty)}` : ''}</div>
+            ${c.question ? `<div class="case-q">${esc(c.question)}</div>` : c.description ? `<div class="case-q">${esc(c.description)}</div>` : ''}
+          </div>${side}</div>`;
+      }).join('');
+    }
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); });
+    $('cases').addEventListener('click', e => { const c = e.target.closest('[data-docket]'); if (c) openCase(c.dataset.docket); });
+    $('cases').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('[data-docket]'); if (c) openCase(c.dataset.docket); } });
+
+    async function openCase(docket) {
+      $('overlay').hidden = false;
+      document.body.style.overflow = 'hidden';
+      $('drawer').innerHTML = '<button class="close" type="button" data-close>Close</button><p style="margin-top:20px;color:var(--muted)">Loading case…</p>';
+      let c;
+      try { c = await fetch(`/api/courts?op=case&term=${term}&docket=${encodeURIComponent(docket)}`).then(r => r.json()); if (c.error) throw 0; }
+      catch { $('drawer').innerHTML = '<button class="close" type="button" data-close>Close</button><p style="margin-top:20px">This case couldn\'t be loaded right now.</p>'; return; }
+      const d = c.decision;
+      const maj = d ? d.votes.filter(v => v.vote === 'majority') : [];
+      const min = d ? d.votes.filter(v => v.vote === 'minority') : [];
+      const voter = v => `<li>${esc(v.justice)}${OPINION[String(v.opinion).toLowerCase()] ? `<div class="op">${OPINION[String(v.opinion).toLowerCase()]}</div>` : v.joining.length ? `<div class="op">Joined ${esc(v.joining.join(', '))}</div>` : ''}</li>`;
+      const parties = c.firstParty && c.secondParty ? `<h4>The parties</h4><p>${esc(c.firstParty)}${c.firstPartyLabel ? ` (${esc(c.firstPartyLabel.toLowerCase())})` : ''} v. ${esc(c.secondParty)}${c.secondPartyLabel ? ` (${esc(c.secondPartyLabel.toLowerCase())})` : ''}${c.lowerCourt ? `\nAppealed from: ${esc(c.lowerCourt)}` : ''}</p>` : '';
+      $('drawer').innerHTML = `
+        <button class="close" type="button" data-close>Close</button>
+        <div class="eyebrow" style="margin-top:20px">No. ${esc(c.docket)} · ${c.status === 'decided' ? `Decided ${fmt(c.dates.decided)}` : c.status === 'argued' ? `Argued ${fmt(c.dates.argued)}, decision pending` : 'Awaiting argument'}</div>
+        <h2 id="dName">${esc(c.name)}</h2>
+        ${c.citation ? `<div class="case-meta">${esc(c.citation)}</div>` : ''}
+        ${c.question ? `<h4>The question before the Court</h4><p>${esc(c.question)}</p>` : ''}
+        ${c.facts ? `<h4>Background</h4><p>${esc(c.facts)}</p>` : ''}
+        ${parties}
+        ${d ? `<h4>The ruling: ${esc(`${d.majority}–${d.minority}`)}${d.winningParty ? ` for ${esc(d.winningParty)}` : ''}</h4>
+          ${c.conclusion ? `<p>${esc(c.conclusion)}</p>` : ''}
+          <h4>How each justice voted</h4>
+          <div class="votes">
+            <div class="vcol maj"><h5>Majority (${maj.length})</h5><ul>${maj.map(voter).join('')}</ul></div>
+            <div class="vcol min"><h5>Dissent (${min.length})</h5><ul>${min.length ? min.map(voter).join('') : '<li class="op">None. The decision was unanimous.</li>'}</ul></div>
+          </div>` : c.status === 'argued' ? '<h4>Status</h4><p>The justices have heard arguments and are deciding. Decisions usually come out within a few months, and most are announced by the end of June.</p>' : '<h4>Status</h4><p>The Court has agreed to hear this case. Arguments haven\'t happened yet.</p>'}
+        <p class="src">Read more: <a href="${esc(c.oyezUrl)}" target="_blank" rel="noopener">Oyez</a>${c.justiaUrl ? ` · <a href="${esc(c.justiaUrl)}" target="_blank" rel="noopener">Justia</a>` : ''} · <a href="https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/${encodeURIComponent(c.docket)}.html" target="_blank" rel="noopener">Official docket</a></p>`;
+      $('drawer').querySelector('[data-close]').focus();
+    }
+    function closeCase() { $('overlay').hidden = true; document.body.style.overflow = ''; }
+    $('overlay').addEventListener('click', e => { if (e.target === $('overlay') || e.target.closest('[data-close]')) closeCase(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('overlay').hidden) closeCase(); });
+
+    async function loadJustices() {
+      let j;
+      try { j = await fetch(`/api/courts?op=justices&term=${term}`).then(r => r.json()); if (j.error) throw 0; }
+      catch { $('justices').innerHTML = '<div class="empty">Couldn\'t load the justices right now.</div>'; return; }
+      $('justices').innerHTML = j.justices.map(x => {
+        const s = x.stats, pct = s.decided ? Math.round(s.inMajority / s.decided * 100) : null;
+        return `<div class="justice">
+          <h3>${esc(x.name)}</h3>
+          <div class="role">${esc(x.title)}</div>
+          <div class="bio">On the Court since ${esc(x.seated.slice(0, 4))} · Nominated by President ${esc(x.nominatedBy)}</div>
+          ${s.decided ? `<div class="jstats">
+              <div><div class="n">${s.inMajority}/${s.decided}</div><div class="l">In majority</div></div>
+              <div><div class="n">${s.majorityOpinions}</div><div class="l">Majority opinions</div></div>
+              <div><div class="n">${s.dissents}</div><div class="l">Dissents written</div></div>
+            </div><div class="bar" title="${pct}% in the majority"><span style="width:${pct}%"></span></div>`
+            : '<div class="bio" style="margin-top:12px">No decided cases yet this term.</div>'}
+        </div>`;
+      }).join('');
+      $('jnote').textContent = j.decidedCases
+        ? `Based on the ${j.decidedCases} case${j.decidedCases === 1 ? '' : 's'} decided in the ${term}–${String((term + 1) % 100).padStart(2, '0')} term. "In majority" counts how often a justice sided with the outcome, not who they agreed with.`
+        : 'Vote counts appear here as the Court decides cases this term. Switch to last term to see a full year.';
+    }
+
+    loadTerm(Number(params.get('term')) || null);
+  </script>
+</body>
+</html>

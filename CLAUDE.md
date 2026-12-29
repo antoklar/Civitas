@@ -26,11 +26,14 @@ engage locally. Owner: Anthony (antoklar).
 ## Platform limits
 
 - **Vercel Hobby plan: at most 12 serverless functions.** Every `api/*.js` file
-  without a leading underscore is a function. Currently 8 (see `api/`). Before
+  without a leading underscore is a function. Currently 9 (see `api/`). Before
   adding one, see if it fits an existing router:
   - `api/bills.js` routes `?op=feed|search|detail|positions|plain|auth`;
     `vercel.json` rewrites the old URLs to it.
   - `api/money.js` routes `?op=agencies|geography` (USAspending).
+  - `api/courts.js` routes `?op=term|case|justices` (Supreme Court via Oyez;
+    the justices roster is hardcoded from supremecourt.gov and must be
+    updated by hand when the bench changes; never expose Oyez's ideology).
   - Shared code and route handlers go in `api/_name.js` (not deployed as
     functions).
 - Node 24 on Vercel. CommonJS (`module.exports`) in `api/`.
@@ -46,6 +49,7 @@ bounding box, `admin` global), `civic_events`. Privileged writes go through
 
 ## Stack
 
+- Every page includes `<script src="/nav.js" defer></script>` (site nav bar).
 - Frontend: plain HTML/CSS/JS, one file per page in `public/`. No build step,
   no framework. Match the existing design tokens (`--ink`, `--paper`,
   `--accent`, DM Serif Display + DM Sans).
