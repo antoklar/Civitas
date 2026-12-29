@@ -233,6 +233,14 @@
     .court-banner strong { font-family:'DM Serif Display',serif; font-weight:normal; font-size:1.05rem; }
     .court-banner:hover { background:var(--accent); }
     .court-go { font-weight:600; white-space:nowrap; }
+
+    /* ── Local government meeting links ── */
+    .gov-links { background:var(--cream, #faf8f3); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:2px; padding:12px 16px; margin-bottom:12px; }
+    .gov-links-title { font-weight:600; font-size:.92rem; }
+    .gov-links-when { font-size:.8rem; color:var(--muted); margin-top:3px; line-height:1.5; }
+    .gov-links-row { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; }
+    .gov-links-row a { color:var(--accent); font-weight:600; font-size:.82rem; text-decoration:none; }
+    .gov-links-row a:hover { text-decoration:underline; }
   </style>
   <script src="/nav.js" defer></script>
 </head>
@@ -783,6 +791,7 @@
         photoUrl: row.photo_url || '',
         sourceUrl: row.source_url || '',
         jurisdictionType: row.jurisdiction_type,
+        jurisdiction: row.jurisdiction,
         clickable: false,
       };
     }
@@ -808,6 +817,40 @@
         { name: 'Texas Court of Criminal Appeals', officeName: "Texas's highest court for criminal cases.", badge: 'Elected · On your ballot', url: 'https://www.txcourts.gov/cca/', sourceUrl: '' },
       ],
     };
+
+    // Where each local government posts what it's voting on. Official pages
+    // only. Keyed by "<type>:<jurisdiction>" as stored in local_officials.
+    const LOCAL_GOV_LINKS = {
+      'city:Round Rock': {
+        body: 'Round Rock City Council',
+        when: 'Meets the second and fourth Thursday of each month at 6 p.m. (first and third in November and December), City Hall, 221 E. Main St. Agendas post 72 hours before.',
+        links: [
+          ['Agendas & minutes', 'https://www.roundrocktexas.gov/city-departments/finance/transparency/transparency-open-government-and-compliance/'],
+          ['Watch meetings', 'https://www.roundrocktexas.gov/tv'],
+          ['Council page', 'https://www.roundrocktexas.gov/city-about-round-rock/city-council/'],
+        ],
+      },
+      'township:The Woodlands': {
+        body: 'The Woodlands Township Board of Directors',
+        when: 'Meets the third and fourth Thursday of each month at 6 p.m., Town Hall (2801 Technology Forest Blvd.).',
+        links: [
+          ['Agendas & minutes', 'https://public.destinyhosted.com/96635/agenda/'],
+          ['Watch meetings', 'https://www.thewoodlandstownship-tx.gov/Government/Board-of-Directors-Meetings/Meeting-Videos'],
+          ['Meeting schedule', 'https://www.thewoodlandstownship-tx.gov/Government/Board-of-Directors-Meetings/Meeting-Schedule'],
+          ['How to speak at a meeting', 'https://www.thewoodlandstownship-tx.gov/Government/Board-of-Directors-Meetings/Public-Meeting-Guidelines'],
+        ],
+      },
+    };
+    function localLinksHTML(entry) {
+      const g = entry && LOCAL_GOV_LINKS[`${entry.jurisdictionType}:${entry.jurisdiction}`];
+      if (!g) return '';
+      return `<div class="gov-links">
+        <div class="gov-links-title">What ${escHtml(g.body)} is voting on</div>
+        <div class="gov-links-when">${escHtml(g.when)}</div>
+        <div class="gov-links-row">${g.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${escHtml(t)} →</a>`).join('')}
+          <a href="/calendar.html?place=${encodeURIComponent(entry.jurisdiction + ', TX')}">Civitas calendar →</a></div>
+      </div>`;
+    }
 
     function renderRepsData(data) {
       // Every dynamic official /api/representatives can currently return at
@@ -951,6 +994,7 @@
         allRepsData = [];
         const section = (label, rows) => rows.length === 0 ? '' : `
           <div class="level-label" style="margin: 18px 0 10px;">${label}</div>
+          ${localLinksHTML(rows[0])}
           ${rows.map(entry => buildRepCardHTML(entry, -1)).join('')}`;
         repsContainer.innerHTML =
           section('City', local.filter(e => e.jurisdictionType === 'city')) +
