@@ -212,7 +212,23 @@
     .ev-title { font-weight:600; font-size:.92rem; }
     .ev-meta { font-size:.78rem; color:var(--muted); margin-top:2px; }
     .ev-meta a { color:var(--accent); font-weight:600; text-decoration:none; }
+
+    /* ── Community issues near you ── */
+    .near-card { background:#fff; border:1px solid var(--border); border-radius:2px; padding:18px; }
+    .near-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline; }
+    .near-count { font-family:'DM Serif Display',serif; font-size:1.3rem; }
+    .near-sub { font-size:.82rem; color:var(--muted); }
+    .near-list { list-style:none; margin:12px 0 4px; }
+    .near-list li { font-size:.88rem; padding:6px 0; border-top:1px solid var(--border); display:flex; justify-content:space-between; gap:10px; }
+    .near-list a { color:var(--ink); text-decoration:none; }
+    .near-list a:hover { color:var(--accent); }
+    .near-votes { color:var(--muted); font-size:.8rem; white-space:nowrap; }
+    .near-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .near-btn { display:inline-block; padding:10px 16px; font-size:.82rem; font-weight:600; text-decoration:none; border-radius:2px; background:var(--ink); color:var(--paper); }
+    .near-btn:hover { background:var(--accent); }
+    .near-btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--border); }
   </style>
+  <script src="/nav.js" defer></script>
 </head>
 <body>
   <div class="app loading-state" id="app">
@@ -275,6 +291,16 @@
       </div>
       <div class="empty-card" id="repsStatus" style="display:none;"></div>
       <div id="repsContainer"></div>
+    </section>
+
+    <section class="dash-section" id="nearby">
+      <div class="level-header">
+        <span class="level-label">Community Issues Near You</span>
+        <span class="level-line"></span>
+      </div>
+      <div id="nearbyContainer">
+        <div class="feed-loading"><div class="feed-mini-spinner"></div>Loading…</div>
+      </div>
     </section>
 
     <section class="dash-section" id="values">
@@ -776,6 +802,7 @@
       // Local officials come from the curated local_officials table, not
       // from the Census-derived offices above.
       grouped.Local = (data.local || []).map(normalizeLocal);
+      loadNearbyIssues(data.location);
       loadCivicEvents([...new Set((data.local || []).map(r => r.jurisdiction).filter(Boolean))]);
 
       repsBioguideMap = {};
@@ -1010,6 +1037,7 @@
       } catch (err) {
         showRepsStatus('⚠️', 'Couldn\'t look up representatives', err.message || 'Please check this address under My Addresses and try again.');
         loadCivicEvents([]);
+        loadNearbyIssues(null);
       }
     }
 
@@ -1161,6 +1189,44 @@
       }).join('') + `<p class="values-foot">${more}</p>`;
     }
 
+
+    // ── Community issues near the user's address ──────────────────────────
+    // Goes by distance around the address, not district lines, so it works
+    // the same in a city or out in the country. ~3 miles each way.
+    const NEAR_LAT = 0.045, NEAR_LNG = 0.055;
+    function issuesUrl(loc, extra = '') {
+      return `/issues.html?lat=${loc.lat.toFixed(5)}&lng=${loc.lng.toFixed(5)}${loc.label ? `&place=${encodeURIComponent(loc.label)}` : ''}${extra}`;
+    }
+    async function loadNearbyIssues(location) {
+      const el = document.getElementById('nearbyContainer');
+      if (!location || location.lat == null || location.lng == null) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">📍</div><div><h3>See what neighbors are reporting</h3><p>Add an address above and we'll show reported problems near it. <a href="/issues.html" style="color:var(--accent);font-weight:600;text-decoration:none;">Open the issues map →</a></p></div></div>`;
+        return;
+      }
+      const label = location.place || location.county || 'your area';
+      const loc = { lat: location.lat, lng: location.lng, label };
+      try { localStorage.setItem('civitas_home_location', JSON.stringify(loc)); } catch {}
+      const { data, error } = await sb.from('issues')
+        .select('id,title,upvote_count,status')
+        .gte('lat', loc.lat - NEAR_LAT).lte('lat', loc.lat + NEAR_LAT)
+        .gte('lng', loc.lng - NEAR_LNG).lte('lng', loc.lng + NEAR_LNG)
+        .in('status', ['open', 'acknowledged', 'in_progress'])
+        .order('upvote_count', { ascending: false })
+        .limit(50);
+      const list = error ? [] : (data || []);
+      el.innerHTML = `<div class="near-card">
+        <div class="near-head">
+          <span class="near-count">${list.length ? `${list.length}${list.length === 50 ? '+' : ''} open report${list.length === 1 ? '' : 's'}` : 'No open reports'} near ${escHtml(label)}</span>
+          <span class="near-sub">Within about 3 miles of your address</span>
+        </div>
+        ${list.length ? `<ul class="near-list">${list.slice(0, 3).map(i => `<li><a href="${issuesUrl(loc, `&issue=${i.id}`)}">${escHtml(i.title)}</a><span class="near-votes">▲ ${i.upvote_count}</span></li>`).join('')}</ul>` : '<p class="near-sub" style="margin-top:8px">Spot a pothole, a broken light or a drainage problem? You can be the first to report it.</p>'}
+        <div class="near-actions">
+          <a class="near-btn" href="${issuesUrl(loc, '&report=1')}">+ Report a problem</a>
+          <a class="near-btn ghost" href="${issuesUrl(loc)}">See issues near you</a>
+        </div>
+      </div>`;
+    }
+
     // ── Init ──────────────────────────────────────────────────────────────
     (async function init() {
       const { data: { session } } = await sb.auth.getSession();
@@ -1172,7 +1238,7 @@
       const valuesReady = loadValues().catch(() => {});
       try {
         await loadAddresses();
-        if (!addresses.length) loadCivicEvents([]);
+        if (!addresses.length) { loadCivicEvents([]); loadNearbyIssues(null); }
         await valuesReady;
         if (valuesScores && valuesLegislators.length && !valuesVotesKey) loadValuesVotes(valuesLegislators);
       } catch (err) {

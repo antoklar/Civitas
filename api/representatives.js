@@ -253,6 +253,14 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       normalizedInput: { city: loc.city, state: loc.stateAbbr },
+      // Where the address is, so pages like Community Issues can center on it.
+      location: {
+        lat: loc.lat ?? null,
+        lng: loc.lng ?? null,
+        place: loc.placeName || loc.city || '',
+        county: loc.countyName || '',
+        state: loc.stateAbbr || '',
+      },
       offices,
       officials,
       local,

@@ -34,6 +34,13 @@
     .points a { text-transform:none; letter-spacing:0; font-size:.8rem; }
     .points strong { color:var(--ink); font-family:'DM Serif Display',serif; font-size:1.05rem; }
     h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.8rem,4vw,2.6rem); line-height:1.1; margin-bottom:8px; }
+    .area { font-size:.92rem; color:var(--ink); margin:-2px 0 10px; }
+    .area button { background:none; border:none; font:inherit; color:var(--accent); font-weight:600; cursor:pointer; padding:0; text-decoration:underline; }
+    .cat-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    form.report .cat-chips label, .cat-chips label { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--border); border-radius:2px; padding:6px 10px; font-size:.82rem; cursor:pointer; text-transform:none; letter-spacing:0; font-weight:500; color:var(--ink); }
+    .cat-chips input { display:none; }
+    .cat-chips label:has(input:checked) { border-color:var(--accent); background:var(--accent-light); color:var(--accent); font-weight:600; }
+    .pin-place { font-size:.9rem; font-weight:600; }
     .lede { color:var(--muted); font-weight:300; line-height:1.6; margin-bottom:22px; max-width:640px; }
     .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }
     .btn { background:var(--ink); color:var(--paper); border:none; font:inherit; font-weight:600; font-size:.82rem; letter-spacing:.5px; padding:10px 18px; border-radius:2px; cursor:pointer; text-decoration:none; display:inline-block; }
@@ -84,6 +91,7 @@
     footer a { color:var(--accent); text-decoration:none; }
     [hidden] { display:none !important; }
   </style>
+  <script src="/nav.js" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -92,11 +100,12 @@
       <span class="points" id="points"></span>
     </div>
 
-    <h1>Community Issues</h1>
+    <h1 id="pageTitle">Community Issues</h1>
+    <p class="area" id="areaLine"></p>
     <p class="lede">See what neighbors have reported, upvote what matters to you, and report problems with a photo and a pin. Cities can follow up and post status updates as they work on them.</p>
 
     <div class="toolbar">
-      <button class="btn" id="reportBtn" type="button">+ Report an issue</button>
+      <button class="btn" id="reportBtn" type="button">+ Report a problem</button>
       <button class="btn ghost" id="locateBtn" type="button">Near me</button>
       <select id="catFilter" aria-label="Filter by category">
         <option value="">All categories</option>
@@ -141,6 +150,13 @@
     const ago = d => { const s = (Date.now() - new Date(d)) / 1000; if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`; if (s < 86400) return `${Math.round(s / 3600)}h ago`; return `${Math.round(s / 86400)}d ago`; };
     const photoUrl = path => path ? sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null;
 
+    let widened = false;
+    // Drawn pin (no image files to fail to load).
+    const PIN_ICON = L.divIcon({
+      className: '',
+      html: '<svg width="30" height="42" viewBox="0 0 30 42" aria-hidden="true"><path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.4 15 41 15 41s14-15.6 14-26.1C29 7.2 22.7 1 15 1z" fill="#b5371f" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>',
+      iconSize: [30, 42], iconAnchor: [15, 41],
+    });
     let user = null, issues = [], myVotes = new Set(), sort = 'top', selectedId = null;
     let pickMode = false, pickedLatLng = null, pickMarker = null;
 
@@ -148,8 +164,12 @@
 
     // ── Map ───────────────────────────────────────────────────────────────
     const params = new URLSearchParams(location.search);
-    const startLat = parseFloat(params.get('lat')), startLng = parseFloat(params.get('lng'));
-    const map = L.map('map').setView(Number.isFinite(startLat) && Number.isFinite(startLng) ? [startLat, startLng] : DEFAULT_CENTER, 13);
+    const CITY_ZOOM = 14;   // about 2-3 miles across
+    const WIDEST_AUTO = 11; // about 20 miles across, for rural areas
+    const map = L.map('map', { zoomControl: true }).setView(DEFAULT_CENTER, CITY_ZOOM);
+    let ready = false;      // don't query until we know where "home" is
+    let autoWiden = true;   // widen the view on its own until reports show up
+    map.on('dragstart', () => { autoWiden = false; });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
     const markers = L.layerGroup().addTo(map);
     const STATUS_COLOR = { open:'#b5371f', acknowledged:'#c9973a', in_progress:'#2a5585', resolved:'#2f6f4f', closed:'#888' };
@@ -168,27 +188,60 @@
     }
 
     let reloadTimer = null;
-    map.on('moveend', () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 250); });
+    map.on('moveend', () => { if (!ready) return; clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 250); });
 
     map.on('click', e => {
       if (!pickMode) return;
       setPin(e.latlng);
     });
 
-    function setPin(latlng) {
+    function setPin(latlng, how) {
       pickedLatLng = latlng;
-      if (pickMarker) pickMarker.setLatLng(latlng); else pickMarker = L.marker(latlng, { draggable: true }).addTo(map).on('dragend', ev => { pickedLatLng = ev.target.getLatLng(); });
+      if (pickMarker) pickMarker.setLatLng(latlng);
+      else pickMarker = L.marker(latlng, { draggable: true, icon: PIN_ICON, autoPan: true }).addTo(map).on('dragend', ev => setPin(ev.target.getLatLng(), 'moved'));
       const s = $('pinStatus');
-      if (s) { s.textContent = `Pin set at ${latlng.lat.toFixed(5)}, ${latlng.lng.toFixed(5)}. Drag it to adjust.`; s.classList.add('ok'); }
+      if (s) {
+        s.textContent = how === 'gps' ? 'Pin dropped at your current location. Drag it, or tap the map, if the problem is somewhere else.'
+          : how === 'center' ? 'Pin dropped in the middle of the map. Drag it, or tap the map, to the exact spot.'
+          : 'Pin moved.';
+        s.classList.add('ok');
+      }
+      describePin(latlng);
+    }
+
+    // Fill in the nearest street automatically (OpenStreetMap), so nobody
+    // has to type an address. Debounced; only the latest request counts.
+    let pickedPlace = null, placeSeq = 0, placeTimer = null;
+    function describePin(ll) {
+      const el = $('pinPlace'); if (el) el.textContent = 'Finding the nearest street…';
+      pickedPlace = null;
+      clearTimeout(placeTimer);
+      const seq = ++placeSeq;
+      placeTimer = setTimeout(async () => {
+        let label = null;
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${ll.lat}&lon=${ll.lng}`, { headers: { 'Accept-Language': 'en' } });
+          const a = (await r.json()).address || {};
+          const street = [a.house_number, a.road].filter(Boolean).join(' ');
+          const town = a.city || a.town || a.village || a.hamlet || a.county || '';
+          label = [street ? `near ${street}` : '', town].filter(Boolean).join(', ') || null;
+        } catch { label = null; }
+        if (seq !== placeSeq) return;
+        pickedPlace = label;
+        const el2 = $('pinPlace');
+        if (el2) el2.textContent = label ? `📍 ${label.charAt(0).toUpperCase()}${label.slice(1)}` : `📍 ${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+      }, 600);
     }
 
     $('locateBtn').addEventListener('click', () => {
       if (!navigator.geolocation) return;
       navigator.geolocation.getCurrentPosition(p => {
         const ll = L.latLng(p.coords.latitude, p.coords.longitude);
-        map.setView(ll, 16);
-        if (pickMode) setPin(ll);
-      }, () => { $('locateBtn').textContent = 'Location unavailable'; });
+        autoWiden = true;
+        map.setView(ll, pickMode ? 17 : CITY_ZOOM);
+        setArea('your current location');
+        if (pickMode) setPin(ll, 'gps');
+      }, () => { $('locateBtn').textContent = 'Location unavailable'; }, { timeout: 8000 });
     });
 
     // ── Data ──────────────────────────────────────────────────────────────
@@ -212,8 +265,15 @@
         const { data: v } = await sb.from('issue_votes').select('issue_id').eq('user_id', user.id).in('issue_id', issues.map(i => i.id));
         myVotes = new Set((v || []).map(x => x.issue_id));
       }
+      if (autoWiden && !issues.length && !pickMode && map.getZoom() > WIDEST_AUTO) {
+        widened = true;
+        map.setZoom(map.getZoom() - 1); // triggers another load
+        return;
+      }
+      if (issues.length) autoWiden = false;
       drawMarkers();
       if (!pickMode && !selectedId) renderList();
+      if (widened) { $('areaLine').insertAdjacentHTML('beforeend', ' <span class="issue-meta">(No reports close by, so the map widened to show more.)</span>'); widened = false; }
       $('count').textContent = `${issues.length}${issues.length === 200 ? '+' : ''} in view`;
     }
 
@@ -304,7 +364,7 @@
 
     // ── Reporting ─────────────────────────────────────────────────────────
     $('reportBtn').addEventListener('click', () => {
-      if (!user) { location.href = '/auth.html?next=' + encodeURIComponent('/issues.html'); return; }
+      if (!user) { const c = map.getCenter(); location.href = '/auth.html?next=' + encodeURIComponent(`/issues.html?lat=${c.lat.toFixed(5)}&lng=${c.lng.toFixed(5)}&report=1`); return; }
       startReport();
     });
 
@@ -312,14 +372,16 @@
       pickMode = true; selectedId = null;
       document.body.classList.add('picking');
       $('panelBody').innerHTML = `<form class="report" id="reportForm">
-        <div class="pin-status" id="pinStatus">Tap the map where the problem is, or use “Near me”.</div>
-        <label for="rTitle">What's the problem?</label>
-        <input type="text" id="rTitle" maxlength="120" required placeholder="e.g. Deep pothole in the right lane">
-        <label for="rCat">Category</label>
-        <select id="rCat" required>${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-        <label for="rPlace">Nearest address or landmark (optional)</label>
-        <input type="text" id="rPlace" maxlength="200" placeholder="e.g. Main St & Mays St">
-        <label for="rDesc">Details (optional)</label>
+        <label>Where</label>
+        <div class="pin-place" id="pinPlace">Finding your location…</div>
+        <div class="pin-status" id="pinStatus"></div>
+        <label>What kind of problem?</label>
+        <div class="cat-chips">${Object.entries(CATEGORIES).map(([k, v], i) => `<label><input type="radio" name="rCat" value="${k}" ${i === 0 ? 'checked' : ''}>${v}</label>`).join('')}</div>
+        <label for="rTitle">Describe it in a few words</label>
+        <input type="text" id="rTitle" maxlength="120" required minlength="4" placeholder="e.g. Deep pothole in the right lane">
+        <label for="rPhoto">Photo (optional)</label>
+        <input type="file" id="rPhoto" accept="image/*">
+        <label for="rDesc">More details (optional)</label>
         <textarea id="rDesc" rows="4" maxlength="2000" placeholder="How big, how long it's been there, any safety risk…"></textarea>
         <label for="rPhoto">Photo (optional)</label>
         <input type="file" id="rPhoto" accept="image/*">
@@ -329,10 +391,26 @@
       </form>`;
       $('rCancel').addEventListener('click', endReport);
       $('reportForm').addEventListener('submit', submitReport);
+      dropStartingPin();
+    }
+
+    // Drop the pin for them: their current location if the browser shares it
+    // and it's on the map they're looking at, otherwise the map's center.
+    function dropStartingPin() {
+      const fallback = () => { if (pickMode && !pickedLatLng) setPin(map.getCenter(), 'center'); };
+      if (!navigator.geolocation) return fallback();
+      const t = setTimeout(fallback, 5000);
+      navigator.geolocation.getCurrentPosition(p => {
+        clearTimeout(t);
+        if (!pickMode) return;
+        const ll = L.latLng(p.coords.latitude, p.coords.longitude);
+        if (map.getBounds().pad(1).contains(ll)) { map.setView(ll, Math.max(map.getZoom(), 16)); setPin(ll, 'gps'); }
+        else fallback();
+      }, () => { clearTimeout(t); fallback(); }, { timeout: 4500, maximumAge: 60000 });
     }
 
     function endReport() {
-      pickMode = false; pickedLatLng = null;
+      pickMode = false; pickedLatLng = null; pickedPlace = null;
       document.body.classList.remove('picking');
       if (pickMarker) { map.removeLayer(pickMarker); pickMarker = null; }
       renderList();
@@ -360,6 +438,7 @@
       e.preventDefault();
       const msg = $('rMsg');
       if (!pickedLatLng) { msg.textContent = 'Tap the map to set where the problem is.'; return; }
+      const cat = (document.querySelector('input[name=rCat]:checked') || {}).value || 'other';
       $('rSubmit').disabled = true; msg.textContent = 'Submitting…';
       let photo_path = null;
       try {
@@ -373,9 +452,9 @@
         const { data, error } = await sb.from('issues').insert({
           user_id: user.id,
           title: $('rTitle').value.trim(),
-          category: $('rCat').value,
+          category: cat,
           description: $('rDesc').value.trim() || null,
-          place_label: $('rPlace').value.trim() || null,
+          place_label: pickedPlace ? pickedPlace.slice(0, 200) : null,
           lat: pickedLatLng.lat, lng: pickedLatLng.lng,
           photo_path,
         }).select('id').single();
@@ -408,11 +487,60 @@
       selectedId = null; load();
     });
 
+    // ── Where is "home"? ──────────────────────────────────────────────────
+    // 1. a link with ?lat&lng (from the dashboard)  2. the home saved on this
+    // device  3. the signed-in user's primary address  4. Round Rock, with a
+    // prompt to use their location.
+    function setArea(label) {
+      $('pageTitle').textContent = label ? `Community Issues near ${label}` : 'Community Issues';
+    }
+    async function resolveHome() {
+      const lat = parseFloat(params.get('lat')), lng = parseFloat(params.get('lng'));
+      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng, label: params.get('place') || '' };
+      try {
+        const saved = JSON.parse(localStorage.getItem('civitas_home_location') || 'null');
+        if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) return saved;
+      } catch {}
+      if (user) {
+        try {
+          const { data } = await sb.from('profiles').select('address,is_primary').eq('user_id', user.id).order('is_primary', { ascending: false }).limit(1);
+          const address = data?.[0]?.address;
+          if (address) {
+            const r = await fetch(`/api/representatives?address=${encodeURIComponent(address)}`).then(x => x.json());
+            const l = r.location;
+            if (l && l.lat != null) {
+              const home = { lat: l.lat, lng: l.lng, label: l.place || l.county || '' };
+              try { localStorage.setItem('civitas_home_location', JSON.stringify(home)); } catch {}
+              return home;
+            }
+          }
+        } catch {}
+      }
+      return null;
+    }
+
     (async function init() {
       try { const { data: { session } } = await sb.auth.getSession(); user = session?.user || null; } catch { user = null; }
       refreshPoints();
-      load();
       sb.auth.onAuthStateChange((_e, session) => { user = session?.user || null; refreshPoints(); });
+      const home = await resolveHome();
+      if (home) {
+        map.setView([home.lat, home.lng], CITY_ZOOM);
+        setArea(home.label || 'your address');
+        $('areaLine').innerHTML = 'Centered on your home area. <button type="button" id="useGps">Use my current location instead</button>';
+      } else {
+        setArea('');
+        $('areaLine').innerHTML = `Showing Round Rock, TX. <button type="button" id="useGps">Use my location</button>${user ? '' : ' or <a href="/auth.html?next=/issues.html" style="color:var(--accent);font-weight:600">sign in</a> to use your saved address.'}`;
+      }
+      document.getElementById('useGps')?.addEventListener('click', () => $('locateBtn').click());
+      ready = true;
+      await load();
+      const wantIssue = params.get('issue');
+      if (wantIssue && issues.some(i => i.id === wantIssue)) select(wantIssue);
+      if (params.get('report') === '1') {
+        if (user) startReport();
+        else location.href = '/auth.html?next=' + encodeURIComponent(location.pathname + location.search);
+      }
     })();
   </script>
 </body>

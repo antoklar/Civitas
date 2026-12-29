@@ -1,4 +1,4 @@
-const CACHE_NAME = 'civitas-v2';
+const CACHE_NAME = 'civitas-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -39,6 +39,25 @@ self.addEventListener('fetch', (event) => {
   // Never cache API calls — they need to stay live.
   if (url.pathname.startsWith('/api/')) return;
 
+  // Pages and scripts: network first, so updates show up right away; the
+  // cached copy is only for when the device is offline.
+  const isPageOrScript = request.mode === 'navigate' || /\.(html|js)$/.test(url.pathname) || url.pathname === '/';
+  if (isPageOrScript) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('/')))
+    );
+    return;
+  }
+
+  // Everything else (icons, manifest): cached copy first, refreshed in the background.
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request)
