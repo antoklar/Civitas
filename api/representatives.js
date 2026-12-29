@@ -60,8 +60,10 @@ async function geocode(address) {
   }
   const match = data.result?.addressMatches?.[0];
   if (!match) return null;
+  return parseGeographies(match.geographies, match.coordinates, match.addressComponents);
+}
 
-  const geo   = match.geographies || {};
+function parseGeographies(geo = {}, coords = {}, comp = {}) {
   const state = firstLayerMatching(geo, /^states$/i);
   const cd    = firstLayerMatching(geo, /congressional district/i);
   const place  = firstLayerMatching(geo, /incorporated places/i);
@@ -69,14 +71,12 @@ async function geocode(address) {
   // "Spring") are Census Designated Places, not incorporated places.
   const cdp    = firstLayerMatching(geo, /census designated places/i);
   const county = firstLayerMatching(geo, /^counties$/i);
-  const comp  = match.addressComponents || {};
-
   return {
-    lat: match.coordinates?.y,
-    lng: match.coordinates?.x,
-    stateAbbr: state?.STUSAB || comp.state || '',
-    city: comp.city || '',
-    zip: comp.zip || '',
+    lat: coords?.y,
+    lng: coords?.x,
+    stateAbbr: state?.STUSAB || comp?.state || '',
+    city: comp?.city || place?.BASENAME || cdp?.BASENAME || '',
+    zip: comp?.zip || '',
     cd: districtNumber(cd),
     // BASENAME is the bare name ("Round Rock", "Williamson"). NAME carries a
     // suffix ("Round Rock city", "Williamson County").
@@ -84,6 +84,44 @@ async function geocode(address) {
     countyName: county?.BASENAME ? `${county.BASENAME} County` : '',
     communityName: cdp?.BASENAME || '',
   };
+}
+
+// ZIP code or "City, ST" (no street): find the area's center with
+// OpenStreetMap's geocoder, then ask the Census which districts contain that
+// point. Marked approximate: a ZIP or city can span several districts.
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
+const CENSUS_COORDS_URL = 'https://geocoding.geo.census.gov/geocoder/geographies/coordinates';
+function looksLikeArea(input) {
+  const s = input.trim();
+  return /^\d{5}(-\d{4})?$/.test(s) || !/\d/.test(s);
+}
+async function geocodeArea(input) {
+  const q = input.trim();
+  const params = new URLSearchParams({ format: 'jsonv2', countrycodes: 'us', limit: '1', addressdetails: '1' });
+  if (/^\d{5}(-\d{4})?$/.test(q)) params.set('postalcode', q.slice(0, 5)); else params.set('q', q);
+  let hit;
+  try {
+    const r = await fetch(`${NOMINATIM_URL}?${params}`, { headers: { 'User-Agent': 'Civitas/1.0 (https://www.civitasus.com)', 'Accept-Language': 'en' } });
+    hit = (await r.json())?.[0];
+  } catch (e) {
+    throw Object.assign(new Error(`Place lookup error: ${e.message}`), { status: 502 });
+  }
+  if (!hit) return null;
+  const lat = parseFloat(hit.lat), lng = parseFloat(hit.lon);
+  let data;
+  try {
+    const r = await fetch(`${CENSUS_COORDS_URL}?x=${lng}&y=${lat}&benchmark=Public_AR_Current&vintage=Current_Current&layers=all&format=json`);
+    if (!r.ok) throw new Error(`status ${r.status}`);
+    data = await r.json();
+  } catch (e) {
+    throw Object.assign(new Error(`Census geocoder error: ${e.message}`), { status: 502 });
+  }
+  const a = hit.address || {};
+  const loc = parseGeographies(data.result?.geographies, { x: lng, y: lat }, { city: a.city || a.town || a.village || '', zip: a.postcode || '' });
+  if (!loc.stateAbbr) return null;
+  loc.approximate = true;
+  loc.areaLabel = /^\d{5}/.test(q) ? `ZIP ${q.slice(0, 5)}` : (loc.placeName || loc.communityName || q);
+  return loc;
 }
 
 // ── Local: Supabase local_officials (public read via RLS) ─────────────────────
@@ -124,7 +162,9 @@ const DISTRICT_LAYERS = {
 
 async function councilDistrict(loc) {
   const layer = DISTRICT_LAYERS[`${loc.stateAbbr}:${loc.placeName}`];
-  if (!layer || loc.lat == null || loc.lng == null) return null;
+  // A ZIP or city search has no real point inside a district: show the
+  // whole council instead of the district at the area's center.
+  if (!layer || loc.approximate || loc.lat == null || loc.lng == null) return null;
   const params = new URLSearchParams({
     geometry: `${loc.lng},${loc.lat}`, geometryType: 'esriGeometryPoint', inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects', outFields: layer.field, returnGeometry: 'false', f: 'json',
@@ -287,8 +327,11 @@ module.exports = async (req, res) => {
   if (!address) return res.status(400).json({ error: 'Address is required' });
 
   try {
-    const loc = await geocode(address);
-    if (!loc) return res.status(400).json({ error: 'Could not locate that address. Add a city and state and try again.' });
+    let loc = looksLikeArea(address) ? null : await geocode(address);
+    // A ZIP or city name (or a street address the Census can't match):
+    // fall back to the area's center and mark the result approximate.
+    if (!loc) loc = await geocodeArea(address).catch(() => null);
+    if (!loc) return res.status(400).json({ error: 'Could not locate that place. Try a full street address, a city and state, or a 5-digit ZIP code.' });
 
     const [legislators, social] = await Promise.all([
       cachedJson(LEG_URL, legCache),
@@ -307,6 +350,9 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       normalizedInput: { city: loc.city, state: loc.stateAbbr },
+      // true for a ZIP or city search: districts are for the area's center.
+      approximate: !!loc.approximate,
+      areaLabel: loc.areaLabel || null,
       // Where the address is, so pages like Community Issues can center on it.
       location: {
         lat: loc.lat ?? null,

@@ -171,6 +171,7 @@
     $('cases').addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('[data-docket]'); if (c) openCase(c.dataset.docket); } });
 
     async function openCase(docket) {
+      if (window.CivitasMeter && !CivitasMeter.use(`case:${term}-${docket}`)) return;
       $('overlay').hidden = false;
       document.body.style.overflow = 'hidden';
       $('drawer').innerHTML = '<button class="close" type="button" data-close>Close</button><p style="margin-top:20px;color:var(--muted)">Loading case…</p>';

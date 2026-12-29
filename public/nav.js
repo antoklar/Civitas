@@ -59,4 +59,99 @@
     btn.textContent = open ? 'Close' : 'Menu';
   });
   document.body.prepend(nav);
+
+  // ── Free preview meter ──────────────────────────────────────────────────
+  // Visitors who aren't signed in get FREE_LOOKS deeper looks (a profile, a
+  // bill, a rep's money page, a court case). Repeat visits to the same item
+  // don't count. After that, a free sign-up is required to keep going.
+  // Search engines start with empty storage, so pages stay indexable.
+  const FREE_LOOKS = 3;
+  const KEY = 'civitas_free_looks';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+  const nextUrl = () => encodeURIComponent(location.pathname + location.search);
+
+  function gateCss() {
+    if (document.getElementById('cvGateCss')) return;
+    const st = document.createElement('style'); st.id = 'cvGateCss';
+    st.textContent = `
+      .cv-meter { background:#faf8f3; border-bottom:1px solid #ddd8ce; font:500 .8rem 'DM Sans',system-ui,sans-serif; color:#0f1923; text-align:center; padding:7px 14px; }
+      .cv-meter a { color:#b5371f; font-weight:600; text-decoration:none; margin-left:6px; }
+      .cv-gate { position:fixed; inset:46px 0 0 0; z-index:1200; background:rgba(244,241,235,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px; }
+      .cv-gate-card { background:#fff; border:1px solid #0f1923; max-width:470px; width:100%; padding:30px 28px; box-shadow:0 20px 50px rgba(15,25,35,.18); font-family:'DM Sans',system-ui,sans-serif; color:#0f1923; }
+      .cv-gate-card .eyebrow { font-size:.66rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:#b5371f; margin-bottom:10px; }
+      .cv-gate-card h2 { font-family:'DM Serif Display',Georgia,serif; font-weight:normal; font-size:1.75rem; line-height:1.15; margin:0 0 10px; }
+      .cv-gate-card p { font-size:.93rem; line-height:1.65; color:#3b3833; margin:0 0 8px; }
+      .cv-gate-card ul { margin:10px 0 18px 18px; padding:0; font-size:.88rem; line-height:1.8; color:#3b3833; }
+      .cv-gate-btns { display:flex; gap:10px; flex-wrap:wrap; }
+      .cv-gate-btns a { display:inline-block; padding:12px 18px; font-weight:600; font-size:.88rem; text-decoration:none; border-radius:2px; }
+      .cv-gate-btns .primary { background:#0f1923; color:#f4f1eb; } .cv-gate-btns .primary:hover { background:#b5371f; }
+      .cv-gate-btns .ghost { border:1px solid #ddd8ce; color:#0f1923; }
+      .cv-gate-back { display:inline-block; margin-top:14px; font-size:.8rem; color:#6e6860; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function showGate() {
+    gateCss();
+    if (document.querySelector('.cv-gate')) return;
+    const g = document.createElement('div');
+    g.className = 'cv-gate';
+    g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'cvGateTitle');
+    g.innerHTML = `<div class="cv-gate-card">
+      <div class="eyebrow">You've used your ${FREE_LOOKS} free looks</div>
+      <h2 id="cvGateTitle">Keep exploring with a free account</h2>
+      <p>Civitas is free. An account just takes your email, and you get:</p>
+      <ul>
+        <li>Every representative's votes, donors and bills</li>
+        <li>Plain-English bill breakdowns and Supreme Court cases</li>
+        <li>Your saved addresses, local meetings and issues near you</li>
+      </ul>
+      <div class="cv-gate-btns">
+        <a class="primary" href="/auth.html?next=${nextUrl()}">Create a free account</a>
+        <a class="ghost" href="/auth.html?next=${nextUrl()}">Log in</a>
+      </div>
+      <a class="cv-gate-back" href="/">← Back to search</a>
+    </div>`;
+    document.body.appendChild(g);
+    document.body.style.overflow = 'hidden';
+    g.querySelector('.primary').focus();
+  }
+
+  function showMeter(left) {
+    gateCss();
+    const old = document.querySelector('.cv-meter'); if (old) old.remove();
+    const m = document.createElement('div');
+    m.className = 'cv-meter';
+    m.innerHTML = `Free preview: ${left === 0 ? 'this is your last free look' : `${left} free look${left === 1 ? '' : 's'} left`}.<a href="/auth.html?next=${nextUrl()}">Sign up free to keep exploring →</a>`;
+    nav.after(m);
+  }
+
+  // Count one deeper look at `item`. Returns false if it's blocked.
+  function use(item) {
+    if (signedIn || !item) return true;
+    const seen = read();
+    if (!seen.includes(item)) {
+      if (seen.length >= FREE_LOOKS) { showGate(); return false; }
+      seen.push(item); write(seen);
+    }
+    showMeter(Math.max(0, FREE_LOOKS - seen.length));
+    return true;
+  }
+
+  // Which page loads count as a deeper look.
+  const q = new URLSearchParams(location.search);
+  let item = null;
+  if (here === '/representative.html') {
+    let name = '';
+    try { name = JSON.parse(sessionStorage.getItem('civitas_selected_official') || 'null')?.official?.name || ''; } catch {}
+    item = `rep:${q.get('bioguide') || name || 'unknown'}`;
+  } else if (here === '/ballot.html' && q.get('number')) {
+    item = `bill:${q.get('congress')}-${q.get('type')}-${q.get('number')}`;
+  } else if (here === '/money.html' && q.get('bioguide')) {
+    item = `money:${q.get('bioguide')}`;
+  }
+  if (item) use(item);
+
+  window.CivitasMeter = { use, signedIn, limit: FREE_LOOKS };
 })();
