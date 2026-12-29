@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Where Your Property Tax Goes — Texas School District, City, County and Special District Rates | Civitas</title>
+  <meta name="description" content="Enter a Texas address to see every local government that taxes it, each one's tax rate, its share of your bill, and how rates changed. Official Texas Comptroller data." />
+  <link rel="canonical" href="https://www.civitasus.com/property-tax.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Where Your Property Tax Goes | Civitas" />
+  <meta property="og:description" content="Every local government that taxes your Texas home, its rate, and its share of your bill." />
+  <meta property="og:url" content="https://www.civitasus.com/property-tax.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="/nav.js" defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; --s1:#257de0; --grid:#ebe6dc; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:860px; margin:0 auto; padding:28px 24px 100px; }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:10px; }
+    .eyebrow a { color:inherit; text-decoration:none; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(1.9rem,5vw,2.8rem); line-height:1.05; margin-bottom:10px; }
+    h1 em { color:var(--accent); }
+    .lede { color:var(--muted); font-size:1rem; margin-bottom:22px; }
+    h2 { font-family:'DM Serif Display',serif; font-size:1.45rem; margin-bottom:4px; }
+    .sub { color:var(--muted); font-size:.84rem; margin-bottom:14px; }
+    form { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+    input { font:inherit; font-size:.95rem; padding:11px 14px; border:2px solid var(--ink); border-radius:3px; background:var(--cream); color:var(--ink); }
+    #addr { flex:1 1 320px; }
+    #val { width:190px; }
+    button.go { font:inherit; font-weight:600; font-size:.9rem; padding:11px 18px; border:0; background:var(--ink); color:var(--paper); border-radius:3px; cursor:pointer; }
+    .hint { font-size:.78rem; color:var(--muted); margin-bottom:28px; }
+    .warn { border-left:3px solid var(--gold); background:var(--cream); padding:10px 14px; font-size:.85rem; line-height:1.6; margin:12px 0; }
+    .warn a { color:var(--accent); }
+    .total { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+    .tile { background:var(--card); border:1px solid var(--border); padding:12px 16px; border-radius:2px; flex:1 1 170px; }
+    .tile-num { font-family:'DM Serif Display',serif; font-size:1.6rem; }
+    .tile-label { font-size:.72rem; color:var(--muted); margin-top:2px; }
+    .units { background:var(--card); border:1px solid var(--border); border-radius:2px; }
+    .unit { padding:12px 16px; border-bottom:1px solid var(--border); }
+    .unit:last-child { border-bottom:0; }
+    .u-top { display:grid; grid-template-columns:minmax(140px,240px) 1fr 120px; gap:12px; align-items:center; font-size:.9rem; }
+    .u-name { font-weight:600; }
+    .u-kind { display:block; font-weight:400; font-size:.72rem; color:var(--muted); }
+    .track { height:12px; background:var(--grid); border-radius:0 4px 4px 0; overflow:hidden; }
+    .bar { display:block; height:100%; background:var(--s1); border-radius:0 4px 4px 0; min-width:2px; }
+    .u-val { text-align:right; font-variant-numeric:tabular-nums; font-size:.85rem; }
+    .u-val small { display:block; color:var(--muted); font-size:.72rem; }
+    .u-more { font-size:.76rem; color:var(--muted); margin-top:6px; line-height:1.55; }
+    .up { color:#a5361b; } .down { color:#1e7a3a; }
+    .tag { display:inline-block; font-size:.66rem; padding:1px 6px; border-radius:2px; background:var(--accent-light); color:var(--accent); margin-left:4px; }
+    details { margin-top:16px; }
+    summary { cursor:pointer; font-size:.88rem; font-weight:600; }
+    .extra-list { max-height:320px; overflow:auto; background:var(--card); border:1px solid var(--border); margin-top:8px; }
+    .extra-list label { display:flex; gap:10px; align-items:center; padding:7px 12px; border-bottom:1px solid var(--grid); font-size:.85rem; cursor:pointer; }
+    .extra-list label span:last-child { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+    #extraFilter { width:100%; margin-top:8px; font-size:.85rem; padding:8px 10px; border-width:1px; }
+    table { border-collapse:collapse; font-size:.8rem; font-variant-numeric:tabular-nums; margin-top:8px; background:var(--card); }
+    th, td { padding:5px 10px; border-bottom:1px solid var(--border); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    .src { font-size:.74rem; color:var(--muted); line-height:1.6; margin-top:18px; }
+    .src a { color:var(--accent); }
+    .empty { padding:30px; text-align:center; color:var(--muted); font-size:.9rem; }
+    @media (max-width:600px) { .u-top { grid-template-columns:1fr 92px; } .u-top .track { grid-column:1 / -1; grid-row:2; } #val { width:100%; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow"><a href="/money.html">Follow the money</a> · Texas</div>
+  <h1>Where your <em>property tax</em> goes</h1>
+  <p class="lede">Every local government that taxes your home, and its slice of the bill.</p>
+
+  <form id="f">
+    <input id="addr" type="text" placeholder="Texas street address" autocomplete="street-address" aria-label="Street address" />
+    <input id="val" type="number" min="0" step="1000" inputmode="numeric" placeholder="Home value (optional)" aria-label="Home taxable value, optional" />
+    <button class="go" type="submit">Show me</button>
+  </form>
+  <p class="hint">Your address stays on this device. Home value is only used to estimate dollars.</p>
+
+  <div id="out"></div>
+
+  <p class="src">Source: <a href="https://comptroller.texas.gov/taxes/property-tax/rates/" target="_blank" rel="noopener">Texas Comptroller, Tax Rates and Levies</a>, reported by each county appraisal district. Rates are per $100 of taxable value. Your exact bill, exemptions included, is on <a href="https://texas.gov/PropertyTaxes" target="_blank" rel="noopener">your county's property tax site</a>.</p>
+</div>
+
+<script>
+(() => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const core = s => String(s).toLowerCase()
+    .replace(/\b(consolidated |common |municipal )?independent school district\b|\b(c|m)?isd\b|\bcsd\b|\bschool district\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  const KIND = { county: 'County', city: 'City', school: 'School district', special: 'Special district' };
+  const out = document.getElementById('out');
+  const addr = document.getElementById('addr'), val = document.getElementById('val');
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  let current = null, extraQuery = ''; // {doc, matched:[ids], extra:Set(ids), loc, approximate}
+
+  const money = n => '$' + Math.round(n).toLocaleString();
+  const cents = r => `${(r * 100).toFixed(1)}¢`;
+  function kindOf(u) {
+    if (u.type !== 'special') return KIND[u.type];
+    const n = u.name.toLowerCase();
+    if (/college|junior coll|higher ed/.test(n)) return 'Community college';
+    if (/\bmud\b|municipal utility/.test(n)) return 'Utility district (MUD)';
+    if (/\besd\b|emergency serv/.test(n)) return 'Emergency services district';
+    if (/hospital|health/.test(n)) return 'Hospital district';
+    if (/township/.test(n)) return 'Township';
+    return 'Special district';
+  }
+
+  // Tiny rate-over-time line, one per unit (same scale for every unit: 0 to its own max).
+  function spark(u, years) {
+    const pts = years.map(yr => u.rate[yr]).map((v, i) => v == null ? null : [i, v]).filter(Boolean);
+    if (pts.length < 2) return '';
+    const W = 84, H = 20, n = years.length - 1;
+    const lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1])), span = hi - lo || 1;
+    const X = i => (i / n * (W - 6) + 3).toFixed(1), Y = v => (hi === lo ? H / 2 : H - 3 - (v - lo) / span * (H - 6)).toFixed(1);
+    const d = pts.map(([i, v], k) => `${k ? 'L' : 'M'}${X(i)},${Y(v)}`).join('');
+    const [fi, fv] = pts[0], [li, lv] = pts[pts.length - 1];
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(li)}" cy="${Y(lv)}" r="2.5" fill="var(--s1)"/></svg> ${years[fi]} ${cents(fv)} → ${years[li]} ${cents(lv)}`;
+  }
+
+  function match(doc, loc) {
+    const units = doc.units, ids = [];
+    const county = units.find(u => u.type === 'county'); if (county) ids.push(county.id);
+    const place = (loc.place || '').toLowerCase();
+    const city = place && units.find(u => u.type === 'city' && u.name.toLowerCase() === place);
+    if (city) ids.push(city.id);
+    const sd = core(loc.schoolDistrict || '');
+    const school = sd && units.find(u => u.type === 'school' && core(u.name) === sd);
+    if (school) ids.push(school.id);
+    // Unincorporated communities that tax as a township (e.g. The Woodlands).
+    const community = (loc.community || '').toLowerCase();
+    if (community) units.filter(u => u.type === 'special' && /township/i.test(u.name) && u.name.toLowerCase().includes(community)).forEach(u => ids.push(u.id));
+    return { ids, city: !!city, school: !!school, schoolName: loc.schoolDistrict };
+  }
+
+  function render() {
+    if (!current) return;
+    const { doc, matched, extra, info, approximate } = current;
+    const y = doc.years[doc.years.length - 1], prev = doc.years[doc.years.length - 2];
+    const byId = Object.fromEntries(doc.units.map(u => [u.id, u]));
+    const chosen = [...matched, ...extra].map(id => byId[id]).filter(u => u && u.rate[y] > 0);
+    const total = chosen.reduce((s, u) => s + u.rate[y], 0);
+    const home = +val.value || 0;
+    const max = Math.max(...chosen.map(u => u.rate[y]), 0.0001);
+    const warn = [];
+    if (approximate) warn.push('That looks like a ZIP or city. Enter your <b>street address</b> to match your exact city and school district.');
+    if (!info.school && info.schoolName) warn.push(`We couldn't match ${esc(info.schoolName)} to the state's list. Find it below and tick it.`);
+    if (!info.city) warn.push('No city tax found for this address: it may be outside city limits. If your bill shows a city, tick it below.');
+
+    const rows = chosen.map(u => {
+      const r = u.rate[y], p = prev && u.rate[prev];
+      const change = p != null ? r - p : null;
+      const ch = change == null || Math.abs(change) < 0.00005 ? (p != null ? 'same as ' + prev : '') :
+        `<span class="${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${cents(Math.abs(change))} vs ${prev}</span>`;
+      const parts = [];
+      if (u.mo[y] != null && u.is[y] != null && u.is[y] > 0) parts.push(`${cents(u.mo[y])} runs it, ${cents(u.is[y])} pays debt`);
+      // Skip a no-new-revenue rate that's far off the adopted rate: likely a reporting quirk.
+      if (u.nnr[y] && u.nnr[y] / r > 0.6 && u.nnr[y] / r < 1.6) parts.push(`no-new-revenue rate ${cents(u.nnr[y])}${r > u.nnr[y] + 0.00005 ? ' <span class="tag" title="The adopted rate is above the rate that would bring in the same money as last year from the same properties.">collects more than last year</span>' : r < u.nnr[y] - 0.00005 ? ' <span class="tag" title="The adopted rate is below the rate that would bring in the same money as last year from the same properties.">collects less than last year</span>' : ''}`);
+      parts.unshift(spark(u, doc.years));
+      return `<div class="unit"><div class="u-top">
+          <span class="u-name">${esc(u.name)}<span class="u-kind">${esc(kindOf(u))}</span></span>
+          <span class="track"><span class="bar" style="width:${(r / max * 100).toFixed(1)}%"></span></span>
+          <span class="u-val">${home ? money(home / 100 * r) : cents(r) + ' per $100'}<small>${(r / total * 100).toFixed(0)}% of the bill</small></span>
+        </div><div class="u-more">${[ch, ...parts].filter(Boolean).join(' · ')}</div></div>`;
+    }).join('');
+
+    const extras = doc.units.filter(u => u.type !== 'county' && !matched.includes(u.id) && (u.rate[y] || 0) > 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const history = `<table><thead><tr><th>Rate per $100</th>${doc.years.map(yr => `<th>${yr}</th>`).join('')}</tr></thead><tbody>${
+      chosen.map(u => `<tr><td>${esc(u.name)}</td>${doc.years.map(yr => `<td>${u.rate[yr] == null ? '—' : u.rate[yr].toFixed(4)}</td>`).join('')}</tr>`).join('')
+    }<tr><td><b>Total</b></td>${doc.years.map(yr => `<td><b>${chosen.every(u => u.rate[yr] != null) ? chosen.reduce((s, u) => s + u.rate[yr], 0).toFixed(4) : '—'}</b></td>`).join('')}</tr></tbody></table>`;
+
+    out.innerHTML = `
+      ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
+      <h2>${esc(doc.county)} County, ${y}</h2>
+      <p class="sub">${chosen.length} local governments tax this address.</p>
+      <div class="total">
+        <div class="tile"><div class="tile-num">$${total.toFixed(2)}</div><div class="tile-label">per $100 of value, all together</div></div>
+        ${home ? `<div class="tile"><div class="tile-num">${money(home / 100 * total)}</div><div class="tile-label">a year on ${money(home)}, before exemptions</div></div>` : ''}
+      </div>
+      <div class="units">${rows || '<div class="empty">No rates found.</div>'}</div>
+      <details><summary>Rates by year</summary>${history}</details>
+      <details id="extraBox"${extra.size ? ' open' : ''}><summary>Something else on your bill? (MUD, college, ESD…)</summary>
+        <input id="extraFilter" type="search" placeholder="Search ${extras.length} districts in ${esc(doc.county)} County" />
+        <div class="extra-list">${extras.map(u => `<label><input type="checkbox" value="${esc(u.id)}"${extra.has(u.id) ? ' checked' : ''}><span>${esc(u.name)}</span><span>${cents(u.rate[y])}</span></label>`).join('')}</div>
+      </details>`;
+    const list = out.querySelector('.extra-list');
+    list.addEventListener('change', e => {
+      if (e.target.type !== 'checkbox') return;
+      e.target.checked ? extra.add(e.target.value) : extra.delete(e.target.value);
+      store.set('civitas_ptax_extra_' + slug(current.doc.county), JSON.stringify([...extra]));
+      render();
+    });
+    const filter = q => { extraQuery = q; list.querySelectorAll('label').forEach(l => { l.style.display = l.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none'; }); };
+    const box = document.getElementById('extraFilter');
+    box.value = extraQuery; filter(extraQuery);
+    box.addEventListener('input', e => filter(e.target.value));
+  }
+
+  async function lookup(a) {
+    out.innerHTML = '<div class="empty">Looking up your address…</div>';
+    try {
+      const r = await fetch(`/api/representatives?address=${encodeURIComponent(a)}`);
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      const loc = d.location || {};
+      if ((loc.state || d.normalizedInput?.state) !== 'TX') {
+        out.innerHTML = '<div class="warn">Texas only for now. Other states are on the way.</div>'; return;
+      }
+      const county = (loc.county || '').replace(/ County$/i, '');
+      const doc = await fetch(`/data/ptax/${slug(county)}.json`).then(x => { if (!x.ok) throw new Error(`No rate data for ${county} County.`); return x.json(); });
+      // place is the incorporated city when there is one, otherwise the
+      // Census-designated community (e.g. The Woodlands), which may tax as a township.
+      const info = match(doc, { place: loc.place || '', schoolDistrict: loc.schoolDistrict, community: loc.place || '' });
+      const matched = [...new Set(info.ids)];
+      let saved = []; try { saved = JSON.parse(store.get('civitas_ptax_extra_' + slug(county)) || '[]'); } catch {}
+      const extra = new Set(saved.filter(id => doc.units.some(u => u.id === id) && !matched.includes(id)));
+      current = { doc, matched, extra, info, approximate: !!d.approximate }; extraQuery = '';
+      store.set('civitas_ptax_addr', a);
+      const u = new URL(location.href); u.searchParams.delete('address'); history.replaceState(null, '', u);
+      render();
+    } catch (e) {
+      out.innerHTML = `<div class="warn">${esc(e.message || 'Something went wrong.')} Try the full street address with city and ZIP.</div>`;
+    }
+  }
+
+  document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); if (addr.value.trim()) lookup(addr.value.trim()); });
+  val.addEventListener('input', () => { store.set('civitas_ptax_val', val.value); render(); });
+  const q = new URLSearchParams(location.search);
+  addr.value = q.get('address') || store.get('civitas_ptax_addr') || '';
+  val.value = store.get('civitas_ptax_val') || '';
+  if (addr.value) lookup(addr.value);
+})();
+</script>
+</body>
+</html>

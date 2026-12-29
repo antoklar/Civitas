@@ -71,6 +71,9 @@ function parseGeographies(geo = {}, coords = {}, comp = {}) {
   // "Spring") are Census Designated Places, not incorporated places.
   const cdp    = firstLayerMatching(geo, /census designated places/i);
   const county = firstLayerMatching(geo, /^counties$/i);
+  const school = firstLayerMatching(geo, /unified school districts/i)
+    || firstLayerMatching(geo, /secondary school districts/i)
+    || firstLayerMatching(geo, /elementary school districts/i);
   return {
     lat: coords?.y,
     lng: coords?.x,
@@ -83,6 +86,8 @@ function parseGeographies(geo = {}, coords = {}, comp = {}) {
     placeName: place?.BASENAME || '',
     countyName: county?.BASENAME ? `${county.BASENAME} County` : '',
     communityName: cdp?.BASENAME || '',
+    // "Round Rock Independent School District"; used by the property-tax page.
+    schoolDistrict: school?.NAME || school?.BASENAME || '',
   };
 }
 
@@ -361,6 +366,7 @@ module.exports = async (req, res) => {
         county: loc.countyName || '',
         state: loc.stateAbbr || '',
         councilDistrict: loc.councilDistrict ?? null,
+        schoolDistrict: loc.schoolDistrict || '',
       },
       offices,
       officials,

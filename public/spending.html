@@ -87,6 +87,7 @@
   <h1>Where state money goes, <em>year after year</em></h1>
   <p class="lede">Where your state government gets its money, what it spends it on, and how both have changed since 1992.</p>
 
+  <p class="note" id="ptaxNote" style="margin:0 0 18px">🏠 Texas homeowner? See <a href="/property-tax.html">where your property tax goes</a>: county, city, school district.</p>
   <div class="controls">
     <select id="stA" aria-label="State"></select>
     <span class="vs">compare with</span>
@@ -413,6 +414,7 @@
 
   function renderAll() {
     document.getElementById('swB').style.visibility = state.b ? 'visible' : 'hidden';
+    document.getElementById('ptaxNote').hidden = state.a !== 'TX';
     renderSources(); renderMix(); renderSpending(); renderPit();
   }
   let lastW = innerWidth, rt;
