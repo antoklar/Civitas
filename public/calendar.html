@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civic Meetings Calendar — City Council, Hearings, Town Halls | Civitas</title>
+  <meta name="description" content="Upcoming city council meetings, public hearings, town halls and election dates near you, with agendas, livestream links and add-to-calendar." />
+  <link rel="canonical" href="https://www.civitasus.com/calendar.html" />
+  <meta property="og:site_name" content="Civitas" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Civic Meetings Calendar | Civitas" />
+  <meta property="og:description" content="City council meetings, hearings, town halls and election dates near you." />
+  <meta property="og:url" content="https://www.civitasus.com/calendar.html" />
+  <meta property="og:image" content="https://www.civitasus.com/icons/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#b5371f" />
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root { --ink:#0f1923; --paper:#f4f1eb; --cream:#faf8f3; --accent:#b5371f; --accent-light:#f5ece9; --gold:#c9973a; --muted:#6e6860; --border:#ddd8ce; --card:#fff; }
+    body { font-family:'DM Sans',sans-serif; background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased; }
+    .app { max-width:860px; margin:0 auto; padding:0 24px 80px; }
+    .topbar { padding:24px 0 20px; border-bottom:1px solid var(--border); margin-bottom:32px; }
+    .topbar a { color:var(--accent); font-size:.75rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; text-decoration:none; }
+    .eyebrow { font-size:.68rem; letter-spacing:3.5px; text-transform:uppercase; font-weight:600; color:var(--accent); margin-bottom:10px; }
+    h1 { font-family:'DM Serif Display',serif; font-size:clamp(2rem,5vw,2.8rem); line-height:1.08; margin-bottom:12px; }
+    .lede { color:var(--muted); font-weight:300; line-height:1.65; margin-bottom:24px; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+    select, input, textarea { font:inherit; font-size:.9rem; padding:9px 11px; border:1px solid var(--border); border-radius:2px; background:var(--card); color:var(--ink); }
+    .month { font-size:.68rem; letter-spacing:3px; text-transform:uppercase; font-weight:600; color:var(--muted); margin:26px 0 10px; display:flex; gap:14px; align-items:center; }
+    .month::after { content:''; flex:1; height:1px; background:var(--border); }
+    .event { display:grid; grid-template-columns:70px 1fr; gap:16px; background:var(--card); border:1px solid var(--border); border-radius:2px; padding:14px 16px; margin-bottom:10px; }
+    .date { text-align:center; border-right:1px solid var(--border); padding-right:14px; }
+    .date .d { font-family:'DM Serif Display',serif; font-size:1.9rem; line-height:1; }
+    .date .w { font-size:.66rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+    .title { font-weight:600; font-size:1rem; line-height:1.35; }
+    .meta { font-size:.82rem; color:var(--muted); margin-top:3px; line-height:1.5; }
+    .desc { font-size:.86rem; line-height:1.6; margin-top:6px; }
+    .links { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:.8rem; }
+    .links a, .links button { color:var(--accent); font-weight:600; text-decoration:none; background:none; border:none; font:inherit; font-size:.8rem; cursor:pointer; padding:0; }
+    .kind { display:inline-block; font-size:.62rem; letter-spacing:1px; text-transform:uppercase; font-weight:600; padding:2px 6px; border-radius:2px; background:var(--accent-light); color:var(--accent); margin-right:6px; }
+    .empty { background:var(--card); border:1px solid var(--border); padding:24px; color:var(--muted); line-height:1.65; }
+    .empty a { color:var(--accent); font-weight:600; }
+    .add { background:var(--card); border:1px solid var(--ink); padding:18px; margin:0 0 28px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .add h2 { grid-column:1/-1; font-family:'DM Serif Display',serif; font-size:1.3rem; }
+    .add label { display:grid; gap:4px; font-size:.68rem; letter-spacing:1.5px; text-transform:uppercase; font-weight:600; color:var(--muted); }
+    .add .full { grid-column:1/-1; }
+    @media (max-width:640px) { .add { grid-template-columns:1fr; } }
+    .btn { background:var(--ink); color:var(--paper); border:none; font:inherit; font-weight:600; font-size:.85rem; padding:11px 18px; border-radius:2px; cursor:pointer; }
+    .btn:hover { background:var(--accent); } .btn:disabled { opacity:.5; }
+    .msg { font-size:.82rem; color:var(--accent); align-self:center; }
+    footer { margin-top:50px; padding-top:18px; border-top:1.5px solid var(--ink); font-size:.75rem; color:var(--muted); }
+    footer a { color:var(--accent); text-decoration:none; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar"><a href="/">&#8592; Civitas</a></div>
+    <div class="eyebrow">Civic Calendar</div>
+    <h1>Show up where decisions get made</h1>
+    <p class="lede">City council meetings, public hearings, town halls and election dates, posted by verified government staff with links to the official agenda. Most meetings include time for public comment.</p>
+
+    <form class="add" id="addForm" hidden>
+      <h2>Post a meeting</h2>
+      <label class="full">Title<input name="title" required maxlength="160" placeholder="Regular City Council Meeting"></label>
+      <label>Body<input name="body_name" required maxlength="120" placeholder="Round Rock City Council"></label>
+      <label>Type<select name="kind"><option value="meeting">Meeting</option><option value="hearing">Public hearing</option><option value="town_hall">Town hall</option><option value="election">Election date</option><option value="other">Other</option></select></label>
+      <label>Jurisdiction<input name="jurisdiction" required maxlength="80" placeholder="Round Rock"></label>
+      <label>State<input name="state" required maxlength="2" value="TX"></label>
+      <label>Starts<input name="starts_at" type="datetime-local" required></label>
+      <label>Ends (optional)<input name="ends_at" type="datetime-local"></label>
+      <label class="full">Location<input name="location" maxlength="200" placeholder="City Hall, 221 E. Main St."></label>
+      <label class="full">Description (optional)<textarea name="description" rows="2" maxlength="1500"></textarea></label>
+      <label>Agenda link (https)<input name="agenda_url" type="url" maxlength="500"></label>
+      <label>Livestream link (https)<input name="stream_url" type="url" maxlength="500"></label>
+      <label class="full">Official source page (https, required)<input name="source_url" type="url" required maxlength="500"></label>
+      <div class="full" style="display:flex;gap:12px"><button class="btn" type="submit">Post to calendar</button><span class="msg" id="addMsg" aria-live="polite"></span></div>
+    </form>
+
+    <div class="toolbar">
+      <select id="fJuris" aria-label="Jurisdiction"><option value="">All places</option></select>
+      <select id="fKind" aria-label="Type"><option value="">All types</option><option value="meeting">Meetings</option><option value="hearing">Public hearings</option><option value="town_hall">Town halls</option><option value="election">Election dates</option></select>
+    </div>
+    <div id="list"><div class="empty">Loading…</div></div>
+
+    <footer><a href="/">Civitas</a> · <a href="/issues.html">Community Issues</a> · <a href="/about.html">About</a> · Government staff: <a href="/gov.html">request access</a> to post your meetings.</footer>
+  </div>
+
+  <script>
+    const sb = supabase.createClient('https://mhcupdxtgvhmxnddshhd.supabase.co', 'sb_publishable_z2i0uc0CrH47APPNlyH_6g_8Kjb37vA');
+    const KIND = { meeting:'Meeting', hearing:'Public hearing', town_hall:'Town hall', election:'Election', other:'Event' };
+    const $ = id => document.getElementById(id);
+    const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    let events = [], acct = null;
+
+    // ── iCalendar (.ics) for "Add to my calendar" ─────────────────────────
+    const icsDate = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const icsText = s => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+    function icsFor(e) {
+      const end = e.ends_at || new Date(new Date(e.starts_at).getTime() + 2 * 3600e3).toISOString();
+      const desc = [e.description, e.agenda_url && `Agenda: ${e.agenda_url}`, e.stream_url && `Livestream: ${e.stream_url}`, `Source: ${e.source_url}`].filter(Boolean).join('\n');
+      return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Civitas//Civic Calendar//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+        `UID:${e.id}@civitasus.com`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${icsDate(e.starts_at)}`, `DTEND:${icsDate(end)}`,
+        `SUMMARY:${icsText(`${e.title} (${e.body_name})`)}`, `LOCATION:${icsText(e.location)}`, `DESCRIPTION:${icsText(desc)}`,
+        `URL:${e.agenda_url || e.source_url}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    }
+    function downloadIcs(e) {
+      const blob = new Blob([icsFor(e)], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${e.body_name} ${new Date(e.starts_at).toISOString().slice(0, 10)}.ics`.replace(/[^\w .-]/g, '');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    async function load() {
+      const since = new Date(Date.now() - 3 * 3600e3).toISOString(); // keep meetings in progress
+      const { data, error } = await sb.from('civic_events').select('*').gte('starts_at', since).order('starts_at').limit(300);
+      if (error) { $('list').innerHTML = '<div class="empty">The calendar is unavailable right now.</div>'; return; }
+      events = data || [];
+      const places = [...new Set(events.map(e => `${e.jurisdiction}, ${e.state}`))].sort();
+      const sel = $('fJuris'), keep = sel.value || new URLSearchParams(location.search).get('place') || '';
+      sel.innerHTML = '<option value="">All places</option>' + places.map(p => `<option${p === keep ? ' selected' : ''}>${esc(p)}</option>`).join('');
+      render();
+    }
+
+    function render() {
+      const place = $('fJuris').value, kind = $('fKind').value;
+      const list = events.filter(e => (!place || `${e.jurisdiction}, ${e.state}` === place) && (!kind || e.kind === kind));
+      if (!list.length) {
+        $('list').innerHTML = `<div class="empty">No upcoming meetings posted${place ? ` for ${esc(place)}` : ''} yet. Cities, counties and school districts can <a href="/gov.html">request a verified account</a> to post theirs.</div>`;
+        return;
+      }
+      let html = '', month = '';
+      for (const e of list) {
+        const d = new Date(e.starts_at);
+        const m = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        if (m !== month) { html += `<div class="month">${m}</div>`; month = m; }
+        html += `<div class="event">
+          <div class="date"><div class="d">${d.getDate()}</div><div class="w">${d.toLocaleDateString(undefined, { weekday: 'short' })}</div></div>
+          <div>
+            <div class="title"><span class="kind">${KIND[e.kind] || 'Event'}</span>${esc(e.title)}</div>
+            <div class="meta">${esc(e.body_name)} · ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}${e.location ? ` · ${esc(e.location)}` : ''}</div>
+            ${e.description ? `<div class="desc">${esc(e.description)}</div>` : ''}
+            <div class="links">
+              <button type="button" data-ics="${e.id}">Add to my calendar</button>
+              ${e.agenda_url ? `<a href="${esc(e.agenda_url)}" target="_blank" rel="noopener">Agenda</a>` : ''}
+              ${e.stream_url ? `<a href="${esc(e.stream_url)}" target="_blank" rel="noopener">Watch live</a>` : ''}
+              <a href="${esc(e.source_url)}" target="_blank" rel="noopener">Official page</a>
+              ${acct ? `<button type="button" data-del="${e.id}">Delete</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }
+      $('list').innerHTML = html;
+    }
+
+    $('list').addEventListener('click', async ev => {
+      const ics = ev.target.closest('[data-ics]');
+      if (ics) return downloadIcs(events.find(e => e.id === ics.dataset.ics));
+      const del = ev.target.closest('[data-del]');
+      if (del) {
+        if (!del.dataset.armed) { del.dataset.armed = '1'; del.textContent = 'Click again to delete'; return; }
+        const { error } = await sb.from('civic_events').delete().eq('id', del.dataset.del);
+        if (error) { del.textContent = 'Not allowed'; return; }
+        load();
+      }
+    });
+    $('fJuris').addEventListener('change', render);
+    $('fKind').addEventListener('change', render);
+
+    $('addForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const f = ev.target, msg = $('addMsg'), btn = f.querySelector('button');
+      const v = n => f.elements[n].value.trim();
+      for (const n of ['agenda_url', 'stream_url', 'source_url']) {
+        if (v(n) && !/^https:\/\//i.test(v(n))) { msg.textContent = 'Links must start with https://'; return; }
+      }
+      btn.disabled = true; msg.textContent = 'Posting…';
+      const { data: { session } } = await sb.auth.getSession();
+      const { error } = await sb.from('civic_events').insert({
+        title: v('title'), body_name: v('body_name'), kind: v('kind'), jurisdiction: v('jurisdiction'),
+        state: v('state').toUpperCase(),
+        starts_at: new Date(v('starts_at')).toISOString(),
+        ends_at: v('ends_at') ? new Date(v('ends_at')).toISOString() : null,
+        location: v('location') || null, description: v('description') || null,
+        agenda_url: v('agenda_url') || null, stream_url: v('stream_url') || null, source_url: v('source_url'),
+        created_by: session.user.id,
+      });
+      btn.disabled = false;
+      if (error) { msg.textContent = /row-level/i.test(error.message) ? `Your account can post only for ${acct.jurisdiction}.` : 'Couldn\'t post. Check the dates and links.'; return; }
+      msg.textContent = 'Posted.';
+      ['title', 'starts_at', 'ends_at', 'description', 'agenda_url', 'stream_url'].forEach(n => { f.elements[n].value = ''; });
+      load();
+    });
+
+    (async function init() {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+          const { data } = await sb.from('gov_accounts').select('role,jurisdiction,display_label').eq('user_id', session.user.id).maybeSingle();
+          acct = data || null;
+        }
+      } catch { acct = null; }
+      if (acct) {
+        $('addForm').hidden = false;
+        if (acct.role !== 'admin') {
+          const [place, st] = acct.jurisdiction.split(',').map(s => s.trim());
+          $('addForm').elements.jurisdiction.value = place; $('addForm').elements.jurisdiction.readOnly = true;
+          if (st) { $('addForm').elements.state.value = st; $('addForm').elements.state.readOnly = true; }
+          $('addForm').elements.body_name.value = acct.display_label;
+        }
+      }
+      load();
+    })();
+  </script>
+</body>
+</html>

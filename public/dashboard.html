@@ -203,6 +203,15 @@
     .values-votes .none { color: var(--muted); font-style: italic; }
     .values-foot { font-size: 0.78rem; color: var(--muted); line-height: 1.6; margin-top: 8px; }
     .values-foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+    /* ── Upcoming civic events ── */
+    .ev-row { display:flex; gap:14px; align-items:center; background:#fff; border:1px solid var(--border); border-radius:2px; padding:12px 14px; margin-bottom:8px; }
+    .ev-date { text-align:center; min-width:46px; border-right:1px solid var(--border); padding-right:12px; }
+    .ev-date .d { font-family:'DM Serif Display',serif; font-size:1.5rem; line-height:1; }
+    .ev-date .m { font-size:.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+    .ev-title { font-weight:600; font-size:.92rem; }
+    .ev-meta { font-size:.78rem; color:var(--muted); margin-top:2px; }
+    .ev-meta a { color:var(--accent); font-weight:600; text-decoration:none; }
   </style>
 </head>
 <body>
@@ -320,12 +329,8 @@
         <span class="level-label">Upcoming Civic Events</span>
         <span class="level-line"></span>
       </div>
-      <div class="empty-card">
-        <div class="empty-icon">🗓️</div>
-        <div>
-          <h3>Coming soon</h3>
-          <p>Town halls, local elections, and community meetings near you will show up here.</p>
-        </div>
+      <div id="eventsContainer">
+        <div class="feed-loading"><div class="feed-mini-spinner"></div>Loading…</div>
       </div>
     </section>
 
@@ -771,6 +776,7 @@
       // Local officials come from the curated local_officials table, not
       // from the Census-derived offices above.
       grouped.Local = (data.local || []).map(normalizeLocal);
+      loadCivicEvents([...new Set((data.local || []).map(r => r.jurisdiction).filter(Boolean))]);
 
       repsBioguideMap = {};
       (data.officials || []).forEach(o => {
@@ -1003,6 +1009,7 @@
         renderRepsData(data);
       } catch (err) {
         showRepsStatus('⚠️', 'Couldn\'t look up representatives', err.message || 'Please check this address under My Addresses and try again.');
+        loadCivicEvents([]);
       }
     }
 
@@ -1124,6 +1131,36 @@
       renderValues(byAxis, legislators);
     }
 
+
+    // ── Upcoming civic events (V8.6) ──────────────────────────────────────
+    let eventsKey = '';
+    async function loadCivicEvents(places) {
+      const el = document.getElementById('eventsContainer');
+      const key = places.join('|'); eventsKey = key;
+      const more = `<a href="/calendar.html${places[0] ? `?place=${encodeURIComponent(places[0] + ', TX')}` : ''}">Full calendar →</a>`;
+      if (!places.length) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">🗓️</div><div><h3>No local calendar for this address yet</h3><p>Meetings appear here once your city or county posts them on Civitas. ${more}</p></div></div>`;
+        return;
+      }
+      const since = new Date(Date.now() - 3 * 3600e3).toISOString();
+      const { data, error } = await sb.from('civic_events').select('id,title,body_name,kind,starts_at,location,agenda_url,stream_url,source_url')
+        .in('jurisdiction', places).gte('starts_at', since).order('starts_at').limit(5);
+      if (eventsKey !== key) return;
+      if (error || !data?.length) {
+        el.innerHTML = `<div class="empty-card"><div class="empty-icon">🗓️</div><div><h3>No upcoming meetings posted</h3><p>Nothing posted yet for ${places.map(escHtml).join(' or ')}. ${more}</p></div></div>`;
+        return;
+      }
+      el.innerHTML = data.map(e => {
+        const d = new Date(e.starts_at);
+        return `<div class="ev-row">
+          <div class="ev-date"><div class="d">${d.getDate()}</div><div class="m">${d.toLocaleDateString(undefined, { month: 'short' })}</div></div>
+          <div><div class="ev-title">${escHtml(e.title)}</div>
+          <div class="ev-meta">${escHtml(e.body_name)} · ${d.toLocaleTimeString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}${e.location ? ` · ${escHtml(e.location)}` : ''}
+            ${e.agenda_url ? ` · <a href="${escHtml(e.agenda_url)}" target="_blank" rel="noopener">Agenda</a>` : ''}${e.stream_url ? ` · <a href="${escHtml(e.stream_url)}" target="_blank" rel="noopener">Watch</a>` : ''}</div></div>
+        </div>`;
+      }).join('') + `<p class="values-foot">${more}</p>`;
+    }
+
     // ── Init ──────────────────────────────────────────────────────────────
     (async function init() {
       const { data: { session } } = await sb.auth.getSession();
@@ -1135,6 +1172,7 @@
       const valuesReady = loadValues().catch(() => {});
       try {
         await loadAddresses();
+        if (!addresses.length) loadCivicEvents([]);
         await valuesReady;
         if (valuesScores && valuesLegislators.length && !valuesVotesKey) loadValuesVotes(valuesLegislators);
       } catch (err) {

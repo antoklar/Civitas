@@ -26,13 +26,23 @@ engage locally. Owner: Anthony (antoklar).
 ## Platform limits
 
 - **Vercel Hobby plan: at most 12 serverless functions.** Every `api/*.js` file
-  without a leading underscore is a function. Currently 7 (see `api/`). Before
+  without a leading underscore is a function. Currently 8 (see `api/`). Before
   adding one, see if it fits an existing router:
   - `api/bills.js` routes `?op=feed|search|detail|positions|plain|auth`;
     `vercel.json` rewrites the old URLs to it.
+  - `api/money.js` routes `?op=agencies|geography` (USAspending).
   - Shared code and route handlers go in `api/_name.js` (not deployed as
     functions).
 - Node 24 on Vercel. CommonJS (`module.exports`) in `api/`.
+
+## Data model (Supabase)
+
+Migrations `0001`–`0009` in order. Key tables: `profiles` (saved addresses),
+`local_officials`, `quiz_results`, `issues` / `issue_votes` / `issue_updates`
+(+ `issue-photos` bucket), `discourse_arguments` / `discourse_helpful` /
+`discourse_flags`, `gov_accounts` (granted by hand; staff scoped to a map
+bounding box, `admin` global), `civic_events`. Privileged writes go through
+`security definer` functions that check `gov_accounts`.
 
 ## Stack
 
