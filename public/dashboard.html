@@ -776,6 +776,8 @@
         name: row.name,
         officeName: `${officeName}, ${row.jurisdiction}`,
         party: row.party || '',
+        // City and township elections in Texas are nonpartisan by law.
+        badge: !row.party && (row.jurisdiction_type === 'city' || row.jurisdiction_type === 'township') ? 'Nonpartisan office' : '',
         phone: row.phone || '',
         url: row.url || '',
         photoUrl: row.photo_url || '',
@@ -890,7 +892,7 @@
 
     function repsEmptyMessage() {
       if (activeRepsTab === 'Local') {
-        return 'We\'re adding local officials city by city. Coverage so far: Round Rock. Williamson County is coming in January, when the newly elected Commissioners Court takes office.';
+        return 'We\'re adding local officials city by city. Coverage so far: Round Rock and The Woodlands Township. Williamson and Montgomery counties are coming after their newly elected officials take office in January.';
       }
       const scope = activeRepsTab === 'National' ? 'national' : 'state';
       if (activeBranchTab === 'Judicial') return `State court information for this address is coming soon. <a href="/courts.html" style="color:var(--accent);font-weight:600;text-decoration:none">See the U.S. Supreme Court →</a>`;
@@ -952,6 +954,7 @@
           ${rows.map(entry => buildRepCardHTML(entry, -1)).join('')}`;
         repsContainer.innerHTML =
           section('City', local.filter(e => e.jurisdictionType === 'city')) +
+          section('Township', local.filter(e => e.jurisdictionType === 'township')) +
           section('County', local.filter(e => e.jurisdictionType === 'county'));
         return;
       }
