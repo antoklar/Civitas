@@ -35,6 +35,11 @@ engage locally. Owner: Anthony (antoklar).
     Older years ship as `public/data/state-finance.json`, built by
     `scripts/build-state-finance.py`; HUD homelessness counts are
     `public/data/homeless-pit.json`.
+  - Texas property tax rates (Comptroller, 2021+) ship as
+    `public/data/ptax/<county>.json`, built by `scripts/build-property-tax.py`
+    from the Comptroller's rate spreadsheets (the site blocks automated
+    downloads; Anthony downloads them). Add each new year's four files and
+    re-run. `/api/representatives` returns `location.schoolDistrict` for it.
   - `api/courts.js` routes `?op=term|case|justices` (Supreme Court via Oyez;
     the justices roster is hardcoded from supremecourt.gov and must be
     updated by hand when the bench changes; never expose Oyez's ideology).

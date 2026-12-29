@@ -405,11 +405,14 @@
           ${card('scMeetings', '🗓️', 'Upcoming local meetings', places[0] ? `/calendar.html?place=${encodeURIComponent(places[0] + ', ' + (st || 'TX'))}` : '/calendar.html', 'Open the calendar')}
           ${card('scBills', '📜', 'Moving in Congress now', '/ballot.html', 'Decode the bills')}
           ${card('scCourts', '⚖️', 'Before the Supreme Court', '/courts.html', 'See the cases')}
+          ${st === 'TX' ? card('scPtax', '🏠', 'Where your property tax goes', '/property-tax.html', 'See your bill split') : ''}
           ${card('scTrend', '📈', `${escapeHtml(st || 'State')} spending over the years`, `/spending.html${st ? `?state=${st}` : ''}`, 'See the charts')}
 
         </div>`;
       const fill = (id, html) => { if (seq !== showcaseSeq) return; const el = document.querySelector(`#${id} .sc-body`); if (el) el.innerHTML = html; };
       const fail = id => fill(id, '<span class="sc-muted">Tap to explore.</span>');
+
+      if (st === 'TX') fill('scPtax', '<span class="sc-muted">Your county, city, school district and other districts: each one\'s rate and share of your bill.</span>');
 
       fetch('/data/state-finance.json').then(r => r.json()).then(f => {
         const g = f.states[st] && f.states[st].general;
@@ -457,6 +460,8 @@
     async function lookupReps(address) {
       const clean = address.trim().replace(/\s+/g,' ');
       if (!clean) return;
+      // Street addresses prefill the property-tax page (kept on this device only).
+      if (/\d/.test(clean) && !/^\d{5}(-\d{4})?$/.test(clean)) { try { localStorage.setItem('civitas_ptax_addr', clean); } catch {} }
       showLoading();
       searchBtn.disabled = true;
       searchBtn.textContent = '...';
