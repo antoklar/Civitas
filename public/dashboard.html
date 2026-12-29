@@ -227,6 +227,12 @@
     .near-btn { display:inline-block; padding:10px 16px; font-size:.82rem; font-weight:600; text-decoration:none; border-radius:2px; background:var(--ink); color:var(--paper); }
     .near-btn:hover { background:var(--accent); }
     .near-btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--border); }
+
+    /* ── Judicial tab ── */
+    .court-banner { display:flex; justify-content:space-between; align-items:center; gap:14px; background:var(--ink); color:var(--paper); text-decoration:none; padding:14px 18px; border-radius:2px; margin-bottom:12px; font-size:.88rem; line-height:1.5; }
+    .court-banner strong { font-family:'DM Serif Display',serif; font-weight:normal; font-size:1.05rem; }
+    .court-banner:hover { background:var(--accent); }
+    .court-go { font-weight:600; white-space:nowrap; }
   </style>
   <script src="/nav.js" defer></script>
 </head>
@@ -288,6 +294,7 @@
       <div class="rep-tabs rep-branch-tabs" id="repBranchTabs">
         <button class="rep-tab active" type="button" data-branch="Executive">Executive</button>
         <button class="rep-tab" type="button" data-branch="Legislative">Legislative</button>
+        <button class="rep-tab" type="button" data-branch="Judicial">Judicial</button>
       </div>
       <div class="empty-card" id="repsStatus" style="display:none;"></div>
       <div id="repsContainer"></div>
@@ -778,6 +785,28 @@
       };
     }
 
+    // Source: https://www.supremecourt.gov/about/biographies.aspx (checked 2026-12-29).
+    // Keep in step with JUSTICES in api/courts.js.
+    const SUPREME_COURT = [
+      { name: 'John G. Roberts, Jr.', title: 'Chief Justice', since: 2005, nominatedBy: 'George W. Bush' },
+      { name: 'Clarence Thomas', title: 'Associate Justice', since: 1991, nominatedBy: 'George H. W. Bush' },
+      { name: 'Samuel A. Alito, Jr.', title: 'Associate Justice', since: 2006, nominatedBy: 'George W. Bush' },
+      { name: 'Sonia Sotomayor', title: 'Associate Justice', since: 2009, nominatedBy: 'Barack Obama' },
+      { name: 'Elena Kagan', title: 'Associate Justice', since: 2010, nominatedBy: 'Barack Obama' },
+      { name: 'Neil M. Gorsuch', title: 'Associate Justice', since: 2017, nominatedBy: 'Donald J. Trump' },
+      { name: 'Brett M. Kavanaugh', title: 'Associate Justice', since: 2018, nominatedBy: 'Donald J. Trump' },
+      { name: 'Amy Coney Barrett', title: 'Associate Justice', since: 2020, nominatedBy: 'Donald J. Trump' },
+      { name: 'Ketanji Brown Jackson', title: 'Associate Justice', since: 2022, nominatedBy: 'Joseph R. Biden' },
+    ];
+    // State high courts, linked to official pages (no seeded names, per the
+    // official-sources rule). Texas judges are elected, so they're on the ballot.
+    const STATE_COURTS = {
+      TX: [
+        { name: 'Supreme Court of Texas', officeName: "Texas's highest court for civil cases. A chief justice and eight justices, elected statewide to six-year terms.", badge: 'Elected · On your ballot', url: 'https://www.txcourts.gov/supreme/', sourceUrl: '' },
+        { name: 'Texas Court of Criminal Appeals', officeName: "Texas's highest court for criminal cases.", badge: 'Elected · On your ballot', url: 'https://www.txcourts.gov/cca/', sourceUrl: '' },
+      ],
+    };
+
     function renderRepsData(data) {
       // Every dynamic official /api/representatives can currently return at
       // the National or State level is a legislator (Senators/House at
@@ -785,8 +814,8 @@
       // dynamic source for executive-branch officials, so those buckets are
       // filled entirely from the curated static lists below.
       const grouped = {
-        National: { Executive: [], Legislative: [] },
-        State: { Executive: [], Legislative: [] },
+        National: { Executive: [], Legislative: [], Judicial: [] },
+        State: { Executive: [], Legislative: [], Judicial: [] },
         Local: [],
       };
       (data.offices || []).forEach(office => {
@@ -843,6 +872,17 @@
         if (execs.attorneyGeneral) grouped.State.Executive.push(normalizeStatic(execs.attorneyGeneral.name, `Attorney General of ${stateAbbr}`, execs.attorneyGeneral.party));
       }
 
+      // Judicial branch. Supreme Court justices from supremecourt.gov
+      // (same roster as api/courts.js); state courts link to official pages.
+      grouped.National.Judicial = SUPREME_COURT.map(j => ({
+        name: j.name,
+        officeName: j.title === 'Chief Justice' ? 'Chief Justice of the United States' : 'Associate Justice, U.S. Supreme Court',
+        badge: `Nominated by ${j.nominatedBy} · Since ${j.since}`,
+        url: '', courtsLink: true, photoUrl: '', clickable: false,
+        sourceUrl: 'https://www.supremecourt.gov/about/biographies.aspx',
+      }));
+      if (STATE_COURTS[stateAbbr]) grouped.State.Judicial = STATE_COURTS[stateAbbr].map(c => ({ ...c, photoUrl: '', clickable: false }));
+
       repsBuckets = grouped;
       hideRepsStatus();
       renderActiveRepsTab();
@@ -853,6 +893,7 @@
         return 'We\'re adding local officials city by city. Coverage so far: Round Rock. Williamson County is coming in January, when the newly elected Commissioners Court takes office.';
       }
       const scope = activeRepsTab === 'National' ? 'national' : 'state';
+      if (activeBranchTab === 'Judicial') return `State court information for this address is coming soon. <a href="/courts.html" style="color:var(--accent);font-weight:600;text-decoration:none">See the U.S. Supreme Court →</a>`;
       return activeBranchTab === 'Executive'
         ? `No ${scope} executive officials to show yet.`
         : `We couldn't find ${scope} legislators for this address yet.`;
@@ -872,9 +913,10 @@
           <div>
             <div class="rep-name">${entry.name}</div>
             <div class="rep-office">${entry.officeName}</div>
-            <span class="rep-party-badge">${entry.party || 'Unknown Party'}</span>
+            <span class="rep-party-badge">${entry.badge || entry.party || 'Unknown Party'}</span>
             <div class="rep-links">
               ${entry.phone ? `<a href="tel:${entry.phone}" class="rep-link">📞 ${entry.phone}</a>` : ''}
+              ${entry.courtsLink ? '<a href="/courts.html" class="rep-link">⚖️ Cases &amp; how they voted</a>' : ''}
               ${entry.url ? `<a href="${entry.url}" target="_blank" rel="noopener noreferrer" class="rep-link">🔗 Official Site</a>` : ''}
               ${entry.sourceUrl ? `<a href="${entry.sourceUrl}" target="_blank" rel="noopener noreferrer" class="rep-link">📄 Source</a>` : ''}
             </div>
@@ -922,7 +964,11 @@
       }
 
       allRepsData = [];
-      repsContainer.innerHTML = list.map(entry => {
+      const judicialBanner = activeBranchTab === 'Judicial' && activeRepsTab === 'National'
+        ? `<a class="court-banner" href="/courts.html"><span><strong>Before the Supreme Court now</strong><br><span id="courtCounts">See every case this term, what it asks, and how each justice voted.</span></span><span class="court-go">Open →</span></a>`
+        : '';
+      if (judicialBanner) loadCourtCounts();
+      repsContainer.innerHTML = judicialBanner + list.map(entry => {
         if (entry.clickable) {
           const idx = allRepsData.length;
           allRepsData.push({ official: entry.official, office: entry.office });
@@ -930,6 +976,15 @@
         }
         return buildRepCardHTML(entry, -1);
       }).join('');
+    }
+
+    let courtCountsCache = null;
+    async function loadCourtCounts() {
+      try {
+        courtCountsCache ||= await fetch('/api/courts?op=term').then(r => r.json());
+        const c = courtCountsCache.counts; const el = document.getElementById('courtCounts');
+        if (c && el) el.textContent = `${c.argued} argued and awaiting decision · ${c.granted} coming up for argument · ${c.decided} decided this term`;
+      } catch {}
     }
 
     document.getElementById('repTabs').addEventListener('click', e => {
